@@ -232,7 +232,7 @@ fun SettingsScreen(container: AppContainer, category: SettingsCategory? = null, 
                 }
             },
         ) { padding ->
-            SettingsColumn(padding, highlight) {
+            SettingsColumn(padding, highlight, page = category?.name ?: "settings", bar = scrollBehavior.state) {
                 val q = query
                 if (category == null && q != null) {
                     SearchResults(
@@ -640,10 +640,7 @@ internal fun Toggle(title: String, subtitle: String?, checked: Boolean, onChange
     // One target with toggle semantics: the row is the toggleable, the switch only shows the state.
     ListItem(
         checked = checked,
-        onCheckedChange = {
-            SettingsPeek.lastChanged = title
-            onChange(it)
-        },
+        onCheckedChange = onChange,
         modifier = jump.modifier.then(style.modifier),
         colors = style.colors,
         supportingContent = subtitle?.let { { Text(it) } },
@@ -674,7 +671,6 @@ internal fun <T> Choice(title: String, options: List<T>, selected: T, label: (T)
                             selected = option == selected,
                             onClick = {
                                 open = false
-                                SettingsPeek.lastChanged = title
                                 onPick(option)
                             },
                             leadingContent = { RadioButton(selected = option == selected, onClick = null) },
