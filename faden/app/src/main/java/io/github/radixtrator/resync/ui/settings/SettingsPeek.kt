@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -177,11 +178,13 @@ private fun ViewInFeedButton(onClick: () -> Unit, modifier: Modifier = Modifier)
 @Composable
 fun SettingsPeekOverlay(backStack: List<NavKey>) {
     val nav = LocalNavigator.current
-    if (backStack.lastOrNull()?.offersPeek() == true) {
+    // Not while peeking: a settings page opened from the peek (the feed's "Customize view", a post's "Settings")
+    // would otherwise start a second peek over the first and lose the settings pages kept aside. The pill goes back.
+    if (!SettingsPeek.active && backStack.lastOrNull()?.offersPeek() == true) {
         Box(Modifier.fillMaxSize()) {
             ViewInFeedButton(
                 onClick = { SettingsPeek.open(nav) { backStack } },
-                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().imePadding().padding(16.dp),
             )
         }
     }
