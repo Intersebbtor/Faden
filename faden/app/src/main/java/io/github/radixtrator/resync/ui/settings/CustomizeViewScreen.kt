@@ -143,10 +143,12 @@ fun CustomizeViewScreen(initial: PostLayout, container: AppContainer, highlight:
                                     ViewRow.Columns -> {
                                         // Labelled so it's clear which of the two this screen is using right now.
                                         fun title(name: String, here: Boolean) = if (here) t("{0} (this screen)", name) else name
-                                        Choice(title(t("Columns on main screen"), !coverScreen), PostColumns.entries, options.columns, PostColumns::label) { v ->
+                                        val main = t("Columns on main screen")
+                                        val cover = t("Columns on cover screen")
+                                        Choice(title(main, !coverScreen), PostColumns.entries, options.columns, PostColumns::label, jumpKey = main) { v ->
                                             change { it.copy(columns = v) }
                                         }
-                                        Choice(title(t("Columns on cover screen"), coverScreen), PostColumns.entries, options.coverColumns, PostColumns::label) { v ->
+                                        Choice(title(cover, coverScreen), PostColumns.entries, options.coverColumns, PostColumns::label, jumpKey = cover) { v ->
                                             change { it.copy(coverColumns = v) }
                                         }
                                     }

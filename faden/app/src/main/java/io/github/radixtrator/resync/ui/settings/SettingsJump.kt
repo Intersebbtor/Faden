@@ -47,6 +47,14 @@ private const val PULSE_DELAY_MS = 200L
  */
 internal class SettingsJump(val target: String?, val scroll: ScrollState, val onDone: () -> Unit) {
     var viewport: LayoutCoordinates? = null
+
+    private var claimed = false
+
+    /**
+     * True for the first row that asks. When two rows on a page share the title (Customize view's two "Autoplay"
+     * rows), only the topmost one jumps, instead of both starting a scroll and one cancelling the other.
+     */
+    fun claim(): Boolean = !claimed.also { claimed = true }
 }
 
 internal val LocalSettingsJump = compositionLocalOf<SettingsJump?> { null }
@@ -69,11 +77,15 @@ internal class RowJump(val modifier: Modifier, val flash: () -> Float)
 
 private val NoJump = RowJump(Modifier) { 0f }
 
-/** The jump for the row titled [title]: scrolls it into the middle and flashes it, if it's the target. */
+/**
+ * The jump for the row whose search title is [key]: scrolls it into the middle and flashes it, if it's the target.
+ * [key] is the title as the search lists it, which can differ from the one shown (e.g. "… (this screen)").
+ */
 @Composable
-internal fun rememberRowJump(title: String): RowJump {
+internal fun rememberRowJump(key: String): RowJump {
     val jump = LocalSettingsJump.current
-    if (jump == null || jump.target != title) return NoJump
+    if (jump == null || jump.target != key) return NoJump
+    if (!remember(jump) { jump.claim() }) return NoJump
     val flash = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     return remember(jump) {
@@ -87,13 +99,18 @@ internal fun rememberRowJump(title: String): RowJump {
                 val middle = (viewport.size.height - row.size.height) / 2f
                 val target = (jump.scroll.value + rowTop - middle).roundToInt().coerceIn(0, jump.scroll.maxValue)
                 scope.launch {
-                    jump.scroll.animateScrollTo(target)
-                    delay(PULSE_DELAY_MS)
-                    repeat(FLASHES) {
-                        flash.animateTo(1f, tween(FLASH_MS))
-                        flash.animateTo(0f, tween(FLASH_MS))
+                    // Done even when cut short (a touch stops the scroll, or the page is left), so coming back
+                    // to the page doesn't jump again.
+                    try {
+                        jump.scroll.animateScrollTo(target)
+                        delay(PULSE_DELAY_MS)
+                        repeat(FLASHES) {
+                            flash.animateTo(1f, tween(FLASH_MS))
+                            flash.animateTo(0f, tween(FLASH_MS))
+                        }
+                    } finally {
+                        jump.onDone()
                     }
-                    jump.onDone()
                 }
             },
         ) { flash.value }

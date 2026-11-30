@@ -653,11 +653,21 @@ internal fun Toggle(title: String, subtitle: String?, checked: Boolean, onChange
     ) { Text(title) }
 }
 
-/** A row showing [selected]; tapping it opens a dialog of radio [options]. */
+/**
+ * A row showing [selected]; tapping it opens a dialog of radio [options]. [jumpKey] is its title as the settings
+ * search lists it, when the one shown differs.
+ */
 @Composable
-internal fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit) {
+internal fun <T> Choice(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    jumpKey: String = title,
+    onPick: (T) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
-    val jump = rememberRowJump(title)
+    val jump = rememberRowJump(jumpKey)
     val style = rowStyle(jump.flash())
     ListItem(
         onClick = { open = true },
