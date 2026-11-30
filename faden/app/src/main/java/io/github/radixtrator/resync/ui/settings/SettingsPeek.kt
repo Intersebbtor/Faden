@@ -56,6 +56,9 @@ import io.github.radixtrator.resync.ui.theme.FadenAccents
  * Settings › "View in feed": a quick look at the app with the settings just changed, without leaving the settings.
  * It takes the settings pages off the back stack ([stash]), which uncovers the very feed (or page) they were opened
  * from, where it was scrolled to; the pill or back puts them back ([close]), each scrolled to where it was ([positions]).
+ *
+ * The peek lives only in memory, on purpose: if Android kills the app while peeking, the restored back stack has no
+ * settings pages on it, so the app comes back to the plain feed, and the settings stay one tap away in the menu.
  */
 internal object SettingsPeek {
     /** The settings pages taken off the back stack, bottom first, while peeking; null otherwise. */
@@ -64,6 +67,12 @@ internal object SettingsPeek {
 
     /** The back stack's size once the settings pages are off: the page the peek shows. */
     private var base = 0
+
+    /**
+     * The back stack the settings were taken off of, the uncovered page on top. Compared by value, not identity: the
+     * back stack is restored as new instances when the activity is recreated (a rotation, folding or unfolding).
+     */
+    private var uncovered: List<NavKey> = emptyList()
 
     /** A settings page's scroll state, and that of its collapsing title bar if it has one. */
     class Page(val scroll: ScrollState, val bar: TopAppBarState?)
@@ -82,10 +91,11 @@ internal object SettingsPeek {
 
     val active: Boolean get() = stash != null
 
-    fun open(nav: Navigator, backStackSize: () -> Int) {
+    fun open(nav: Navigator, backStack: () -> List<NavKey>) {
         val pages = nav.takeWhile { it.isSettingsPage() }
         if (pages.isEmpty()) return
-        base = backStackSize()
+        base = backStack().size
+        uncovered = backStack().toList()
         positions.clear()
         showing.forEach { (name, page) ->
             positions[name] = Position(page.scroll.value, page.bar?.heightOffset, page.bar?.contentOffset)
@@ -94,12 +104,26 @@ internal object SettingsPeek {
     }
 
     /** Back to the settings: drops whatever was opened from the peek, then puts the settings pages back. */
-    fun close(nav: Navigator, backStackSize: () -> Int) {
+    fun close(nav: Navigator, backStack: () -> List<NavKey>) {
         val pages = stash ?: return
-        nav.popWhile { backStackSize() > base }
+        if (!uncovers(backStack())) return end()
+        nav.popWhile { backStack().size > base }
         // The search's jump has been seen; the pages go back to where they were scrolled instead.
         nav.pushAll(pages.map { if (it is SettingsRoute) it.copy(highlight = null) else if (it is CustomizeViewRoute) it.copy(highlight = null) else it })
+        end()
+    }
+
+    /**
+     * True while the pages under the peek, the uncovered one on top, are still those in [backStack]. False once
+     * something replaced them (Explore, a reset to the home feed) or popped past them: the settings must not then go
+     * back on top of an unrelated page.
+     */
+    fun uncovers(backStack: List<NavKey>): Boolean = backStack.size >= base && backStack.take(base) == uncovered
+
+    /** Ends the peek without putting the settings pages back. */
+    fun end() {
         stash = null
+        uncovered = emptyList()
     }
 
     /** True while the peek shows the page it uncovered, not one opened from it: back returns to the settings. */
@@ -156,7 +180,7 @@ fun SettingsPeekOverlay(backStack: List<NavKey>) {
     if (backStack.lastOrNull()?.offersPeek() == true) {
         Box(Modifier.fillMaxSize()) {
             ViewInFeedButton(
-                onClick = { SettingsPeek.open(nav) { backStack.size } },
+                onClick = { SettingsPeek.open(nav) { backStack } },
                 modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp),
             )
         }
@@ -168,8 +192,12 @@ fun SettingsPeekOverlay(backStack: List<NavKey>) {
             SettingsPeek.positions.clear()
         }
     }
-    if (!SettingsPeek.active) return
-    val close = { SettingsPeek.close(nav) { backStack.size } }
+    // Something reset the back stack while peeking: end the peek, rather than offer to stack the settings on top of
+    // a page they weren't opened from.
+    val stale = SettingsPeek.active && !SettingsPeek.uncovers(backStack)
+    LaunchedEffect(stale) { if (stale) SettingsPeek.end() }
+    if (!SettingsPeek.active || stale) return
+    val close = { SettingsPeek.close(nav) { backStack } }
     // Composed after NavDisplay, so it gets back before the page does.
     BackHandler(enabled = SettingsPeek.atBase(backStack.size)) { close() }
     Box(Modifier.fillMaxSize()) {
