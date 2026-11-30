@@ -184,7 +184,7 @@ internal fun germanSettings(): Map<String, String> = mapOf(
     "Look for new messages, posts and comments now" to "Jetzt nach neuen Nachrichten, Pfosten und Kommentaren suchen",
     "A notification for each new post" to "Eine Benachrichtigung für jeden neuen Pfosten",
     "New comments are checked every hour" to "Neue Kommentare werden stündlich geprüft",
-    "Single tap, or swiping up or down" to "Einmal tippen, oder nach oben oder unten wischen",
+    "Single tap, with or without holding for the bar, or swiping up or down" to "Einmal tippen, mit oder ohne Halten für die Leiste, oder nach oben oder unten wischen",
     "Fling videos and images to close them" to "Videos und Bilder zum Schließen wegschnippen",
     "With Hold to preview on: holding a blurred NSFW picture shows it unblurred" to "Mit „Halten für Vorschau“: ein verwischtes NSFA-Bild zu halten zeigt es unverwischt",
     "Links to reddit.com and redd.it from other apps open here" to "Verknüpfungen zu reddit.com und redd.it aus anderen Apps öffnen hier",
