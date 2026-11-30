@@ -28,7 +28,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,7 +36,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -234,9 +232,7 @@ fun SettingsScreen(container: AppContainer, category: SettingsCategory? = null, 
                 }
             },
         ) { padding ->
-            val scroll = rememberScrollState()
-            ProvideSettingsJump(highlight, scroll) { viewport ->
-            Column(Modifier.padding(padding).fillMaxSize().then(viewport).verticalScroll(scroll)) {
+            SettingsColumn(padding, highlight, page = category?.name ?: "settings", bar = scrollBehavior.state) {
                 val q = query
                 if (category == null && q != null) {
                     SearchResults(
@@ -261,7 +257,6 @@ fun SettingsScreen(container: AppContainer, category: SettingsCategory? = null, 
                 } else {
                     CategoryRows(container, category, settings)
                 }
-            }
             }
         }
     }
