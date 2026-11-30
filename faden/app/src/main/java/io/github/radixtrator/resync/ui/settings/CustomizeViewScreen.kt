@@ -61,7 +61,7 @@ import io.github.radixtrator.resync.i18n.t
  * the size half is here, as Small / Normal / Large.
  */
 @Composable
-fun CustomizeViewScreen(initial: PostLayout, container: AppContainer) {
+fun CustomizeViewScreen(initial: PostLayout, container: AppContainer, highlight: String? = null) {
     val nav = LocalNavigator.current
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     var layout by rememberSaveable { mutableStateOf(initial) }
@@ -91,7 +91,9 @@ fun CustomizeViewScreen(initial: PostLayout, container: AppContainer) {
                 )
             },
         ) { padding ->
-            Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
+            val scroll = rememberScrollState()
+            ProvideSettingsJump(highlight, scroll) { viewport ->
+            Column(Modifier.padding(padding).fillMaxSize().then(viewport).verticalScroll(scroll)) {
                 // Sync's chip row runs from the richest layout to the plainest.
                 LargeHeader(title = t("View type")) {
                     PostLayout.entries.reversed().forEach { option ->
@@ -141,10 +143,12 @@ fun CustomizeViewScreen(initial: PostLayout, container: AppContainer) {
                                     ViewRow.Columns -> {
                                         // Labelled so it's clear which of the two this screen is using right now.
                                         fun title(name: String, here: Boolean) = if (here) t("{0} (this screen)", name) else name
-                                        Choice(title(t("Columns on main screen"), !coverScreen), PostColumns.entries, options.columns, PostColumns::label) { v ->
+                                        val main = t("Columns on main screen")
+                                        val cover = t("Columns on cover screen")
+                                        Choice(title(main, !coverScreen), PostColumns.entries, options.columns, PostColumns::label, jumpKey = main) { v ->
                                             change { it.copy(columns = v) }
                                         }
-                                        Choice(title(t("Columns on cover screen"), coverScreen), PostColumns.entries, options.coverColumns, PostColumns::label) { v ->
+                                        Choice(title(cover, coverScreen), PostColumns.entries, options.coverColumns, PostColumns::label, jumpKey = cover) { v ->
                                             change { it.copy(coverColumns = v) }
                                         }
                                     }
@@ -159,6 +163,7 @@ fun CustomizeViewScreen(initial: PostLayout, container: AppContainer) {
                         }
                     }
                 }
+            }
             }
         }
     }
