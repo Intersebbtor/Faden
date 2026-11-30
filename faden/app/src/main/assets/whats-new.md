@@ -6,14 +6,14 @@
   what the in-app update notice reads. Add a "## x.y.z" section before tagging vx.y.z.
 -->
 
-## 0.14.2
+## 0.15.0
+- The settings search takes you straight to the setting: its page scrolls to the row and the row lights up once
+- View in feed: settings pages have a View in feed button that shows your feed with the change, right where you left it. The Settings pill at the top takes you back to the settings
+- Close images by has a third choice, "Single tap, hold for the bar": a tap, Back or a fling always closes the image, and holding the picture shows its info bar. Find it in Settings › Media
+- With Close videos by set to Single tap, Back and a fling up or down close the video too, and holding the video shows or hides its controls
 - German reads more naturally: everyday words like Feed, Flair, Backup, Link and Sub, with a few r/ich_iel favorites kept (Lases, Pfosten, Faden, Hochwählen, Edith)
-
-## 0.14.1
 - Post options has a Save row, so you can save or unsave a post from the ⋮ menu
 - List, Compact and Smaller cards can show Save, Hide, Share and Mod tools buttons under each post. Turn them on in Customize view › Buttons
-
-## 0.14.0
 - Share images and videos as files: the viewer's Share button asks whether to send the file or its link, and Post options › Share › ⋮ has an Image file or Video file row
 - Load more comments works again: Reddit blocked the way Faden used to load them, so hidden comments are now loaded one by one
 - Mark all as read no longer shows an error after marking your inbox read
