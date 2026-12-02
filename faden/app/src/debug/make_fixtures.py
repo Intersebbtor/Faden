@@ -25,6 +25,9 @@ def post(id, sub, title, author, score, comments, age_h, **extra):
     d.update(extra)
     return {"kind": "t3", "data": d}
 
+# The GIF is its own thumbnail, so the card shows the planet rather than an unrelated photo.
+EARTH_GIF = "https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif"
+
 posts = [
     post("dm0001", "faden", "Welcome to the Faden demo feed", "faden_bot", 42, 3, 1, stickied=True, is_self=True,
          selftext="This feed is bundled sample data so the UI can be checked without an API key.",
@@ -50,8 +53,9 @@ posts = [
          url="https://i.redd.it/demo-ending.png", domain="i.redd.it", post_hint="image", preview=preview("cinema", 1920, 1080),
          link_flair_text="Discussion"),
     post("dm0008", "gifs", "The planet, spinning", "orbit_cam", 2400, 88, 33,
-         url="https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif", domain="upload.wikimedia.org",
-         post_hint="image", preview=preview("earth", 400, 400)),
+         url=EARTH_GIF, domain="upload.wikimedia.org",
+         post_hint="image", preview={"images": [{"source": {"url": EARTH_GIF, "width": 400, "height": 400},
+                                                  "resolutions": [], "variants": {}, "id": "earth"}], "enabled": True}),
     post("dm0007", "AskReddit", "What small habit made the biggest difference in your week?", "curious_q", 9120, 4302, 30, is_self=True,
          selftext="", selftext_html=None),
 ]
@@ -110,6 +114,9 @@ focused_cb5 = [
 (out / "me.json").write_text(json.dumps({"name": "demo_user", "inbox_count": 2}))
 subs = [{"kind": "t5", "data": {"display_name": n}} for n in ("Android", "aww", "AskReddit", "movies", "pics", "technology")]
 (out / "subreddits.json").write_text(json.dumps({"kind": "Listing", "data": {"after": None, "children": subs}}, indent=1))
+# Explore's "Moderated" section: the demo user moderates one small community, not everything they subscribe to.
+mods = [{"kind": "t5", "data": {"display_name": "faden"}}]
+(out / "subreddits_moderated.json").write_text(json.dumps({"kind": "Listing", "data": {"after": None, "children": mods}}, indent=1))
 print("wrote", sorted(p.name for p in out.iterdir()))
 
 # --- Milestone 2 endpoints ---

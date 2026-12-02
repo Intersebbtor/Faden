@@ -6,6 +6,10 @@
   what the in-app update notice reads. Add a "## x.y.z" section before tagging vx.y.z.
 -->
 
+## 0.16.0
+- When a picture can't be loaded at full size, the image viewer shows the copy from the feed instead of an error
+- Every tenth time you open Faden, it asks whether you'd like to support it on Ko-fi. Tick "Don't show this again" to stop it for good; donating stops it too
+
 ## 0.15.0
 - The settings search takes you straight to the setting: its page scrolls to the row and the row lights up once
 - View in feed: settings pages have a View in feed button that shows your feed with the change, right where you left it. The Settings pill at the top takes you back to the settings

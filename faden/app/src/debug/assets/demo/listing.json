@@ -384,22 +384,11 @@
       "images": [
        {
         "source": {
-         "url": "https://picsum.photos/seed/earth/400/400",
+         "url": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif",
          "width": 400,
          "height": 400
         },
-        "resolutions": [
-         {
-          "url": "https://picsum.photos/seed/earth/640/640",
-          "width": 640,
-          "height": 640
-         },
-         {
-          "url": "https://picsum.photos/seed/earth/1080/1080",
-          "width": 1080,
-          "height": 1080
-         }
-        ],
+        "resolutions": [],
         "variants": {},
         "id": "earth"
        }

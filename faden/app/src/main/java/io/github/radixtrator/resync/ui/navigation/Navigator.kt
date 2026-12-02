@@ -200,7 +200,7 @@ class Navigator(
     /** What tapping a post's media does: viewer for images/galleries, player for video, else the link. */
     fun openMedia(post: Post) {
         when (val m = post.media) {
-            is PostMedia.Image -> push(ImageRoute(listOf(m.url), postId = post.id))
+            is PostMedia.Image -> push(ImageRoute(listOf(m.url), postId = post.id, fallbacks = listOf(m.preview?.url)))
             is PostMedia.Gallery -> push(ImageRoute(m.images.map { it.url }, postId = post.id))
             is PostMedia.Video -> push(VideoRoute(m.url, loop = m.loop, postId = post.id, fallback = m.fallback))
             is PostMedia.Link -> openUri(m.url)

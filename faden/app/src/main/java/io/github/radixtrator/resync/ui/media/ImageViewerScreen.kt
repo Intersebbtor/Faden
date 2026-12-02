@@ -73,7 +73,14 @@ import kotlinx.coroutines.withContext
  * - "Swiping up or down": a swipe closes it and a tap shows and hides the bar.
  */
 @Composable
-fun ImageViewerScreen(urls: List<String>, start: Int, postId: String?, downloads: MediaDownloads, onClose: () -> Unit) {
+fun ImageViewerScreen(
+    urls: List<String>,
+    start: Int,
+    postId: String?,
+    downloads: MediaDownloads,
+    fallbacks: List<String?> = emptyList(),
+    onClose: () -> Unit,
+) {
     val pager = rememberPagerState(initialPage = start) { urls.size }
     // Zoomed pages own their drags (panning), so swipe-to-dismiss is off while zoomed. Except when holding for the
     // bar, Back closes the info sheet first.
@@ -100,6 +107,7 @@ fun ImageViewerScreen(urls: List<String>, start: Int, postId: String?, downloads
             HorizontalPager(state = pager, beyondViewportPageCount = 1, pageSpacing = 16.dp, modifier = Modifier.fillMaxSize()) { page ->
                 ZoomableImage(
                     urls[page],
+                    fallback = fallbacks.getOrNull(page),
                     onTap = {
                         when {
                             !tapCloses -> infoOpen = !infoOpen
@@ -181,12 +189,23 @@ private suspend fun cachedImageInfo(context: Context, url: String): Pair<IntSize
     }.getOrNull()
 }
 
+@Composable
+private fun ImageLoadError() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(t("Couldn't load image"), color = Color.White) }
+}
+
 /** Zoom past this and the full-resolution original is loaded on top of the screen-sized copy. */
 private const val FULL_RES_ZOOM = 2f
 
 /** Pinch/double-tap zoom that leaves single-finger swipes to the pager while not zoomed. */
 @Composable
-private fun ZoomableImage(url: String, onTap: () -> Unit, onLongPress: (() -> Unit)?, onZoomChange: (Boolean) -> Unit) {
+private fun ZoomableImage(
+    url: String,
+    fallback: String?,
+    onTap: () -> Unit,
+    onLongPress: (() -> Unit)?,
+    onZoomChange: (Boolean) -> Unit,
+) {
     val context = LocalContext.current
     val zoom = remember { ZoomState(onZoomChange) }
     // About twice the screen, enough for 2x zoom to stay sharp; the pager keeps neighbours composed, so full-size
@@ -212,8 +231,20 @@ private fun ZoomableImage(url: String, onTap: () -> Unit, onLongPress: (() -> Un
             when (loadState) {
                 is AsyncImagePainter.State.Loading, AsyncImagePainter.State.Empty ->
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
+                // The original failed (removed, blocked, unsupported): show the post's preview, which the feed
+                // already loaded, rather than an error over a picture the user just saw.
                 is AsyncImagePainter.State.Error ->
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(t("Couldn't load image"), color = Color.White) }
+                    if (fallback != null && fallback != url) {
+                        SubcomposeAsyncImage(
+                            model = fallback,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(),
+                            error = { ImageLoadError() },
+                        )
+                    } else {
+                        ImageLoadError()
+                    }
                 is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
             }
         }

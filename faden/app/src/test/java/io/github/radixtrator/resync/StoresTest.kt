@@ -17,6 +17,7 @@ import io.github.radixtrator.resync.data.columnsFor
 import io.github.radixtrator.resync.data.isCoverScreen
 import io.github.radixtrator.resync.data.BackupFormatException
 import io.github.radixtrator.resync.data.Draft
+import io.github.radixtrator.resync.data.DonationPrompt
 import io.github.radixtrator.resync.data.DeferredWrites
 import io.github.radixtrator.resync.data.HistoryPrefs
 import kotlinx.coroutines.CoroutineScope
@@ -79,6 +80,21 @@ private class FakePrefs : SharedPreferences {
 }
 
 class StoresTest {
+    @Test
+    fun `donation ask comes every tenth launch until turned off`() {
+        val prefs = FakePrefs()
+        val prompt = DonationPrompt(prefs)
+        repeat(9) { assertEquals(false, prompt.countLaunch()) }
+        assertTrue(prompt.countLaunch())
+        // Due but not shown (another notice was up): still due next launch.
+        assertTrue(prompt.countLaunch())
+        prompt.shown(never = false)
+        repeat(9) { assertEquals(false, prompt.countLaunch()) }
+        assertTrue(prompt.countLaunch())
+        prompt.shown(never = true)
+        repeat(30) { assertEquals(false, DonationPrompt(prefs).countLaunch()) }
+    }
+
     @Test
     fun `explore counts visits, keeps recents and survives a reload`() {
         val prefs = FakePrefs()

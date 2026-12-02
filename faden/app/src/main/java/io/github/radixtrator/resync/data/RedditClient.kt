@@ -237,6 +237,7 @@ class RedditClient(
             focused != null -> focused
             path.startsWith("/comments/") -> "demo/comments.json"
             path.startsWith("/api/v1/me") -> "demo/me.json"
+            path.startsWith("/subreddits/mine/moderator") -> "demo/subreddits_moderated.json"
             path.startsWith("/subreddits/mine") -> "demo/subreddits.json"
             path.startsWith("/subreddits/search") || path.startsWith("/subreddits/popular") -> "demo/subreddit_search.json"
             path.matches(Regex("/r/[^/]+/about")) -> "demo/subreddit_about.json"
