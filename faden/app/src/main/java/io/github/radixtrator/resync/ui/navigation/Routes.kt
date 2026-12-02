@@ -47,9 +47,17 @@ data class FeedRoute(val subreddit: String? = null, val home: Boolean = false, v
 @Serializable
 data class PostRoute(val postId: String, val commentId: String? = null, val context: Int = 0) : NavKey
 
-/** [postId]: the post the media came from, for the info sheet's Comments button. */
+/**
+ * [postId]: the post the media came from, for the info sheet's Comments button. [fallbacks]: per page, a smaller
+ * copy (the post's preview) shown if the original fails to load.
+ */
 @Serializable
-data class ImageRoute(val urls: List<String>, val start: Int = 0, val postId: String? = null) : NavKey
+data class ImageRoute(
+    val urls: List<String>,
+    val start: Int = 0,
+    val postId: String? = null,
+    val fallbacks: List<String?> = emptyList(),
+) : NavKey
 
 /** See [ImageRoute] for [postId]. */
 @Serializable
