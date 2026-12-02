@@ -120,6 +120,7 @@ import io.github.radixtrator.resync.ui.settings.SettingsCategory
 import kotlinx.coroutines.launch
 import io.github.radixtrator.resync.i18n.I18n
 import io.github.radixtrator.resync.i18n.t
+import io.github.radixtrator.resync.ui.common.OfflineChip
 
 @Composable
 fun FeedScreen(route: FeedRoute, container: AppContainer) {
@@ -237,6 +238,9 @@ private fun FeedScreenContent(route: FeedRoute, container: AppContainer) {
                         isRefreshing = state.refreshing,
                         modifier = Modifier.align(Alignment.TopCenter),
                     )
+                
+                    // Here rather than in the content: the indicator slot draws over it, whatever the content returns.
+                    if (state.offline && !state.refreshing) OfflineChip(onRetry = vm::refresh, modifier = Modifier.align(Alignment.TopCenter))
                 },
                 onRefresh = vm::refresh,
                 modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),

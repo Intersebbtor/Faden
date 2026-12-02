@@ -30,6 +30,7 @@ import io.github.radixtrator.resync.data.VersionNotes
 import io.github.radixtrator.resync.data.WhatsNew
 import io.github.radixtrator.resync.data.RecentPostsStore
 import io.github.radixtrator.resync.data.RedditApi
+import io.github.radixtrator.resync.data.OfflineCache
 import io.github.radixtrator.resync.data.RedditClient
 import io.github.radixtrator.resync.data.ReportReason
 import io.github.radixtrator.resync.data.SettingsStore
@@ -44,6 +45,7 @@ import io.github.radixtrator.resync.data.WatchStore
 import io.github.radixtrator.resync.i18n.t
 import io.github.radixtrator.resync.watch.WatchWorker
 import kotlinx.coroutines.CoroutineScope
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -107,7 +109,7 @@ class AppContainer(context: Context) {
     // of the version that split them, before AccountStore reads it.
     private val auth = context.getSharedPreferences(AuthPrefs.FILE, Context.MODE_PRIVATE).also { AuthPrefs.migrate(prefs, it) }
     private val accountStore = AccountStore(auth)
-    val client = RedditClient(configStore, accountStore, context.assets)
+    val client = RedditClient(configStore, accountStore, context.assets, OfflineCache(File(context.cacheDir, "reddit-api")))
     val api = RedditApi(client)
     val avatars by lazy { AvatarCache(api) }
 
@@ -279,7 +281,11 @@ class AppContainer(context: Context) {
 
     /** Forgets the active account and drops to logged out. */
     fun logout() {
-        _username.value?.let(accountStore::remove)
+        _username.value?.let { name ->
+            accountStore.remove(name)
+            // What was saved for offline reading goes with the login.
+            scope.launch(Dispatchers.IO) { client.offlineCache.forget(name) }
+        }
         accountStore.clearSession()
         dropUndoCopy()
         _accounts.value = accountStore.accounts.map { it.username }
@@ -364,6 +370,7 @@ class AppContainer(context: Context) {
 
     private fun forgetAllAccounts() {
         accountStore.removeAll()
+        scope.launch(Dispatchers.IO) { client.offlineCache.clear() }
         dropUndoCopy()
         _accounts.value = emptyList()
         clearAccountState()

@@ -8,6 +8,7 @@ import io.github.radixtrator.resync.data.Listing
 import io.github.radixtrator.resync.data.Post
 import androidx.compose.ui.graphics.Color
 import io.github.radixtrator.resync.data.ProfileItem
+import io.github.radixtrator.resync.data.trackingStale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,6 +28,8 @@ data class ListingState<T>(
     val endReached: Boolean = false,
     val error: String? = null,
     val message: String? = null,
+    /** The first page came from the offline cache: the network failed, so this is the copy saved last time. */
+    val offline: Boolean = false,
 )
 
 /**
@@ -89,7 +92,7 @@ abstract class ListingViewModel<T>(protected val container: AppContainer) : View
     /** [after] null = first page (replaces items); otherwise appends. */
     private suspend fun fetchInto(after: String?) {
         try {
-            val page = fetch(after)
+            val (page, stale) = trackingStale { fetch(after) }
             // fromHtml for each body, built here so the rows don't do it on main as they scroll in.
             linkColor.value?.let { color ->
                 withContext(Dispatchers.Default) {
@@ -105,6 +108,7 @@ abstract class ListingViewModel<T>(protected val container: AppContainer) : View
                     endReached = page.after == null,
                     loading = false,
                     refreshing = false,
+                    offline = if (after == null) stale else it.offline || stale,
                 )
             }
         } catch (e: CancellationException) {

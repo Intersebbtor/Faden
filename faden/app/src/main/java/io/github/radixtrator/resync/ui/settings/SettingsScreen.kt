@@ -323,6 +323,29 @@ private fun SearchResults(
     }
 }
 
+/** Data options › Clear offline cache: the saved feeds and threads [io.github.radixtrator.resync.data.OfflineCache] keeps. */
+@Composable
+private fun OfflineCacheRow(container: AppContainer) {
+    val cache = container.client.offlineCache
+    val scope = rememberCoroutineScope()
+    var size by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(Unit) { size = withContext(Dispatchers.IO) { cache.size() } }
+    ListItem(
+        onClick = {
+            scope.launch {
+                size = withContext(Dispatchers.IO) { cache.clear(); cache.size() }
+            }
+        },
+        supportingContent = {
+            val shown = size?.let { android.text.format.Formatter.formatShortFileSize(LocalContext.current, it) }
+            Text(
+                if (shown == null) t("Feeds and threads you've opened, kept so they load offline")
+                else t("Feeds and threads you've opened, kept so they load offline · {0}", shown),
+            )
+        },
+    ) { Text(t("Clear offline cache")) }
+}
+
 @Composable
 private fun CategoryRows(container: AppContainer, category: SettingsCategory, settings: Settings) {
     val nav = LocalNavigator.current
@@ -521,6 +544,7 @@ private fun CategoryRows(container: AppContainer, category: SettingsCategory, se
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
+            OfflineCacheRow(container)
         }
         SettingsCategory.FILTERS -> {
             // Sync's Post filters: a row per list, each opening its editor. Post ⋮ → Filter… adds to them too.

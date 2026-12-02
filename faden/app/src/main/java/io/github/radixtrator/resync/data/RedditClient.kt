@@ -14,11 +14,14 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.jsonObject
+import kotlinx.coroutines.currentCoroutineContext
+import okhttp3.CacheControl
 import okhttp3.Credentials
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
@@ -37,6 +40,8 @@ class RedditClient(
     private val configStore: ApiConfigStore,
     private val tokens: AccountStore,
     private val assets: AssetManager,
+    /** Saved reads for offline use; see [OfflineCache]. */
+    val offlineCache: OfflineCache,
 ) {
     // Lazy (and synchronized by default): AppContainer is built on the main thread in Application.onCreate.
     private val http by lazy {
@@ -47,6 +52,9 @@ class RedditClient(
             .build()
     }
     private val tokenLock = Mutex()
+
+    /** [http] with the active account's offline cache: every API call goes through it, token requests don't. */
+    private val apiHttp: OkHttpClient get() = offlineCache.client(http, tokens.activeUsername)
 
     private val config: ApiConfig
         get() = configStore.load() ?: throw RedditException(t("Reddit API isn't set up yet"))
@@ -97,7 +105,7 @@ class RedditClient(
         val url = apiUrl(path).newBuilder().apply {
             params.forEach { (k, v) -> if (v != null) addQueryParameter(k, v) }
         }.build()
-        return execute(Request.Builder().url(url).get())
+        return execute(Request.Builder().url(url).get(), offlineFallback = OfflineCache.cacheable(url))
     }
 
     /**
@@ -155,7 +163,32 @@ class RedditClient(
         return execute(Request.Builder().url(apiUrl(path)).delete())
     }
 
-    private suspend fun execute(builder: Request.Builder): JsonElement {
+    /**
+     * [offlineFallback]: a read that, when the network fails, is answered from the offline cache instead (and the
+     * caller's [StaleMarker] flagged). Writes never are.
+     */
+    private suspend fun execute(builder: Request.Builder, offlineFallback: Boolean = false): JsonElement {
+        if (!offlineFallback) return executeOnline(builder)
+        return try {
+            executeOnline(builder)
+        } catch (e: IOException) {
+            // A RedditException is Reddit answering (an error code), not the network failing.
+            if (e is RedditException) throw e
+            val saved = fromOfflineCache(builder) ?: throw e
+            currentCoroutineContext()[StaleMarker]?.stale = true
+            saved
+        }
+    }
+
+    private suspend fun fromOfflineCache(builder: Request.Builder): JsonElement? = withContext(Dispatchers.IO) {
+        val request = builder.cacheControl(CacheControl.FORCE_CACHE).build()
+        runCatching {
+            // FORCE_CACHE answers 504 when nothing is saved.
+            apiHttp.newCall(request).execute().use { if (it.isSuccessful) decodeBody(it) else null }
+        }.getOrNull()
+    }
+
+    private suspend fun executeOnline(builder: Request.Builder): JsonElement {
         var token = accessToken(forceRefresh = false)
         repeat(2) { attempt ->
             val request = builder
@@ -164,7 +197,7 @@ class RedditClient(
                 .build()
             // Parsed off the main thread as well: a big comment thread is megabytes of JSON.
             val (code, json) = withContext(Dispatchers.IO) {
-                http.newCall(request).execute().use { response ->
+                apiHttp.newCall(request).execute().use { response ->
                     // 202 and 204 carry no JSON: /api/read_all_messages answers 202 with an HTML "Accepted" page.
                     val ok = response.code in 200..299 && response.code != 202 && response.code != 204
                     response.code to if (ok) decodeBody(response) else null

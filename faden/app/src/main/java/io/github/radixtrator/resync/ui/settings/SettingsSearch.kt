@@ -144,6 +144,7 @@ object SettingsIndex {
                 row(SettingsCategory.HISTORY, t("Hide read posts"), t("Leave out posts you have already opened when a feed loads"), keywords = "read history gelesen verlauf ausblenden verstecken"),
 
                 row(SettingsCategory.DATA, t("Data saving mode"), keywords = "mobile metered mobil getaktet datensparen data saver datenvolumen sparen"),
+                row(SettingsCategory.DATA, t("Clear offline cache"), t("Feeds and threads you've opened, kept so they load offline"), "offline cache storage speicher zwischenspeicher löschen leeren"),
                 row(SettingsCategory.DATA, t("HD Reddit video quality"), keywords = "wifi wlan quality resolution qualität auflösung 720p 1080p"),
                 row(SettingsCategory.DATA, t("Autoplay"), t("Videos and GIFs play muted in Cards, Slides and Swipe mode, one at a time, unless data saving is on. Customize view can override it per view"), "wifi wlan feed futter play abspielen gif video"),
 
