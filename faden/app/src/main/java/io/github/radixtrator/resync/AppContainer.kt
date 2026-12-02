@@ -25,6 +25,7 @@ import io.github.radixtrator.resync.data.Post
 import io.github.radixtrator.resync.data.PostMemoryStore
 import io.github.radixtrator.resync.data.ThreadVisits
 import io.github.radixtrator.resync.data.AppUpdates
+import io.github.radixtrator.resync.data.DonationPrompt
 import io.github.radixtrator.resync.data.VersionNotes
 import io.github.radixtrator.resync.data.WhatsNew
 import io.github.radixtrator.resync.data.RecentPostsStore
@@ -77,6 +78,7 @@ class AppContainer(context: Context) {
     val postMemory by lazy { PostMemoryStore(history, historyWrites) }
     val threadVisits by lazy { ThreadVisits(history, historyWrites) }
     val appUpdates by lazy { AppUpdates(prefs) }
+    val donation by lazy { DonationPrompt(prefs) }
 
     /** Whether this install has been updated in place, rather than installed fresh at this version. */
     val hadEarlierVersion: Boolean

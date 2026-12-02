@@ -2,6 +2,7 @@
 
 package io.github.radixtrator.resync.ui.settings
 
+import io.github.radixtrator.resync.data.DONATE_URL
 import io.github.radixtrator.resync.ui.common.Symbols
 import android.Manifest
 import android.content.Context
@@ -150,7 +151,6 @@ enum class SettingsCategory(private val enGroup: String, private val enTitle: St
 }
 
 /** Everything else › Support Faden. */
-private const val DONATE_URL = "https://ko-fi.com/radixtrator"
 
 /** The glyph beside each category on the root screen. */
 private val SettingsCategory.icon: ImageVector

@@ -154,6 +154,9 @@ class MainActivity : ComponentActivity() {
             openLink = linkFrom(intent)
         }
         val container = (application as FadenApp).container
+        // A launch, not a rotation or other recreation: counts toward the occasional "Support Faden" ask. Not before
+        // setup, which has its own screen to get through first.
+        val donationDue = savedInstanceState == null && container.isConfigured && container.donation.countLaunch()
         // Off the main thread: each is a call to the launcher's service.
         Thread {
             Shortcuts.publish(applicationContext, container.explore.state.value.favorites, container.username.value != null)
@@ -185,6 +188,7 @@ class MainActivity : ComponentActivity() {
                             openLink,
                             onRouteOpened = { openRoute = null },
                             onLinkOpened = { openLink = null },
+                            donationDue = donationDue,
                         )
                     }
                 }
@@ -216,6 +220,7 @@ private fun FadenNavHost(
     openLink: String?,
     onRouteOpened: () -> Unit,
     onLinkOpened: () -> Unit,
+    donationDue: Boolean,
 ) {
     val backStack = rememberNavBackStack(if (container.isConfigured) homeRoute(container) else SetupRoute)
     val context = LocalContext.current
@@ -325,7 +330,7 @@ private fun FadenNavHost(
                 dismissButton = { TextButton(onClick = { confirmingExit = false }) { Text(t("Cancel")) } },
             )
         }
-        UpdateNotices(container)
+        UpdateNotices(container, donationDue)
         val sceneStrategies = rememberDualPaneSceneStrategies()
         ScreenSnapshotHost {
         Box(Modifier.fillMaxSize()) {
