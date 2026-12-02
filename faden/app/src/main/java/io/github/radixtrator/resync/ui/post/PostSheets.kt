@@ -70,7 +70,9 @@ import io.github.radixtrator.resync.data.CommentNode
 import io.github.radixtrator.resync.data.plainText
 import io.github.radixtrator.resync.data.VisibleNode
 import io.github.radixtrator.resync.ui.common.AppIcons
+import io.github.radixtrator.resync.ui.common.CommentModSheet
 import io.github.radixtrator.resync.ui.common.ConfirmDeleteDialog
+import io.github.radixtrator.resync.ui.common.rememberModerates
 import io.github.radixtrator.resync.ui.common.OptionRow
 import io.github.radixtrator.resync.ui.common.QuickAction
 import io.github.radixtrator.resync.ui.common.ReportSheet
@@ -126,6 +128,8 @@ internal fun CommentOptionsSheet(comment: Comment, post: Post, onDismiss: () -> 
     var reporting by remember { mutableStateOf(false) }
     var tagging by remember { mutableStateOf(false) }
     var labeling by remember { mutableStateOf(false) }
+    var moderating by remember { mutableStateOf(false) }
+    val moderator = rememberModerates(post.subreddit)
     val readAloud = LocalContainer.current.readAloud
     val speaking by readAloud.speaking.collectAsStateWithLifecycle()
 
@@ -147,6 +151,10 @@ internal fun CommentOptionsSheet(comment: Comment, post: Post, onDismiss: () -> 
         io.github.radixtrator.resync.ui.common.SavedLabelsSheet(comment.fullname, onDismiss)
         return
     }
+    if (moderating) {
+        CommentModSheet(comment, post, onDismiss)
+        return
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLow, dragHandle = { SheetHandle() }) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
@@ -162,6 +170,7 @@ internal fun CommentOptionsSheet(comment: Comment, post: Post, onDismiss: () -> 
                 OptionRow(t("Select text"), AppIcons.Text, onClick = { selecting = true })
                 OptionRow(t("Copy..."), AppIcons.Copy, onClick = { copying = true })
                 if (!isOwn) OptionRow(t("Report"), AppIcons.Report, onClick = { reporting = true })
+                if (moderator) OptionRow(t("Moderate..."), AppIcons.Shield, onClick = { moderating = true })
                 OptionRow(t("Tag user"), AppIcons.TagUser, onClick = { tagging = true })
                 if (comment.saved) OptionRow(t("Labels..."), AppIcons.Tag, onClick = { labeling = true })
                 OptionRow(if (speaking) t("Stop reading") else t("Read aloud"), AppIcons.VolumeOn, onClick = {

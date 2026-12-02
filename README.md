@@ -83,6 +83,9 @@ Free. No ads, no tracking, no account with us.
 **Moderation**
 - Modqueue, reports, spam, edited, unmoderated and new comments for communities you moderate, with approve, remove
   and spam
+- A Moderate menu on posts and comments in those communities: approve, remove or spam, lock, sticky (posts in
+  slot 1 or 2, your own top comment), distinguish, mark NSFW or spoiler, ignore reports, and ban (length, reason,
+  message) or mute the author
 - Modmail: read, reply and archive
 
 **Settings**
@@ -90,8 +93,7 @@ Free. No ads, no tracking, no account with us.
 - Hide, blur or show NSFW posts; blur spoilers
 - Default comment sort, muted videos, slide to go back, in-app browser
 
-**Not yet:** video uploads, offline reading, widgets, and the rest of the moderation tools (lock, sticky,
-distinguish, bans).
+**Not yet:** video uploads, offline reading, widgets.
 
 </details>
 

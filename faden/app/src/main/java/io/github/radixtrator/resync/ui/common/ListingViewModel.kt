@@ -62,7 +62,11 @@ abstract class ListingViewModel<T>(protected val container: AppContainer) : View
     init {
         viewModelScope.launch {
             container.events.collect { event ->
-                if (event is ContentEvent.Deleted) updateItems { list -> list.filterNot { keyOf(it) == event.fullname } }
+                when (event) {
+                    is ContentEvent.Deleted -> updateItems { list -> list.filterNot { keyOf(it) == event.fullname } }
+                    is ContentEvent.Moderated -> updatePost(event.fullname) { event.action.apply(it) }
+                    else -> Unit
+                }
             }
         }
     }

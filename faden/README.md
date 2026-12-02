@@ -142,10 +142,11 @@ ui/settings    Theme (system/light/dark/black), Material You, layout, NSFW, spoi
 - Writing: replies, edits, private messages, text, link, photo and gallery posts, pictures in posts and
   comments, markdown toolbar; sharing a link or picture to Faden starts a post
 - Notifications: inbox (with Reply and Mark read actions), new posts in watched communities, post reminders
-- Moderation: modqueue, reports, spam, edited, unmoderated and comments with approve/remove/spam; modmail
+- Moderation: modqueue, reports, spam, edited, unmoderated and comments with approve/remove/spam; a Moderate
+  menu on posts and comments in communities you moderate (lock, sticky, distinguish, NSFW/spoiler, ignore reports,
+  ban and mute); modmail
 - Multiple accounts with a switcher, plus logged-out browsing
 - Settings: black (AMOLED) theme, Material You, NSFW hide/blur/show, spoiler blur, default
   comment sort, muted videos, slide-to-go-back, in-app browser
 
-Not yet: video uploads, offline reading, widgets, and the rest of the moderation tools (lock, sticky,
-distinguish, bans).
+Not yet: video uploads, offline reading, widgets.

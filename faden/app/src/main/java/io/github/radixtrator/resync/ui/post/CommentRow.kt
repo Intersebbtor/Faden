@@ -277,7 +277,12 @@ internal fun CommentRow(
 private fun CommentHeader(comment: Comment, avatarUrl: String?, collapsed: Boolean, hiddenCount: Int, isNew: Boolean) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     // OP's name sits on its orange pill, so it takes the pill's own content colour.
-    val nameColor = if (comment.isSubmitter) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+    val nameColor = when {
+        // A moderator speaking as one is named in the moderator green, as on Reddit.
+        comment.distinguished == "moderator" -> FadenColors.Moderator
+        comment.isSubmitter -> MaterialTheme.colorScheme.onTertiaryContainer
+        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+    }
     val scoreColor = when (comment.likes) {
         true -> FadenColors.Upvote
         false -> FadenColors.Downvote
@@ -310,6 +315,10 @@ private fun CommentHeader(comment: Comment, avatarUrl: String?, collapsed: Boole
         if (comment.stickied) {
             append(" ")
             appendInlineContent("pin", t("[pinned]"))
+        }
+        if (comment.locked) {
+            append(" ")
+            appendInlineContent("lock", t("[locked]"))
         }
         comment.flair?.let {
             append(" ")
@@ -391,6 +400,7 @@ private fun commentMarks(): Map<String, InlineTextContent> {
         base + mapOf(
             "op" to InlineTextContent(Placeholder(1.15.em, 1.15.em, PlaceholderVerticalAlign.TextCenter)) { Icon(AppIcons.Speaker, "OP", tint = op) },
             "pin" to InlineTextContent(Placeholder(1.15.em, 1.15.em, PlaceholderVerticalAlign.TextCenter)) { Icon(AppIcons.Pin, t("Pinned"), tint = accent) },
+            "lock" to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) { Icon(Symbols.LockFilled, t("Locked"), tint = accent) },
         )
     }
 }

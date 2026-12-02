@@ -66,6 +66,8 @@ data class Post(
     val crosspostOf: CrosspostSource? = null,
     /** A poll post's options and votes; null for other posts. */
     val poll: Poll? = null,
+    /** A moderator's "ignore reports" on this post (only shown to the community's moderators). */
+    val ignoreReports: Boolean = false,
 )
 
 /** Where a crosspost came from: the original post's [id], community and author. */
@@ -110,6 +112,10 @@ data class Comment(
     val authorFullname: String? = null,
     /** GIFs posted in the comment (Giphy picks and uploads), from its media_metadata. */
     val gifs: List<CommentGif> = emptyList(),
+    /** Locked by a moderator: no more replies. */
+    val locked: Boolean = false,
+    /** A moderator's "ignore reports" on this comment (only shown to the community's moderators). */
+    val ignoreReports: Boolean = false,
 ) : CommentNode
 
 /**
