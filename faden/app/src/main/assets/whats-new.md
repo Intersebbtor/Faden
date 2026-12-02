@@ -6,6 +6,11 @@
   what the in-app update notice reads. Add a "## x.y.z" section before tagging vx.y.z.
 -->
 
+## 0.17.0
+- Offline reading: feeds and threads you've already opened still load without a connection, marked "Offline – showing saved copy"
+- Video posts: pick a video when posting, or share one to Faden, and watch it upload
+- Moderators get a Moderate menu on posts and comments in their communities: lock, sticky, distinguish, mark NSFW or spoiler, ignore reports, and ban or mute
+
 ## 0.16.0
 - When a picture can't be loaded at full size, the image viewer shows the copy from the feed instead of an error
 - Every tenth time you open Faden, it asks whether you'd like to support it on Ko-fi. Tick "Don't show this again" to stop it for good; donating stops it too
