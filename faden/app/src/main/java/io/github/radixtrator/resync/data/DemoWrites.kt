@@ -36,6 +36,19 @@ internal object DemoWrites {
 
     private fun ok(): JsonElement = buildJsonObject { putJsonObject("json") { putJsonArray("errors") {} } }
 
+    /**
+     * A pretend media upload: nothing leaves the phone, the progress ticks along so the composer shows it, and the
+     * URL is a placeholder the demo submit never fetches.
+     */
+    suspend fun upload(filename: String, onProgress: (Float) -> Unit): UploadedMedia {
+        for (step in 1..10) {
+            kotlinx.coroutines.delay(120)
+            onProgress(step / 10f)
+        }
+        val id = "demo-asset-${++counter}"
+        return UploadedMedia("https://reddit-uploaded-media.s3-accelerate.amazonaws.com/$id/$filename", id)
+    }
+
     private fun comment(thingId: String, text: String, isEdit: Boolean): JsonElement {
         val id = if (isEdit) thingId.removePrefix("t1_") else "demo${++counter}"
         return buildJsonObject {

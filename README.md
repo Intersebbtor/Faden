@@ -71,8 +71,8 @@ Free. No ads, no tracking, no account with us.
 
 **Writing and accounts**
 - Replies, edits, private messages, and text and link posts, with a markdown toolbar
-- Photo and gallery posts (up to 20 pictures with captions), and pictures inside posts and comments; share a link
-  or picture to Faden to start a post
+- Photo and gallery posts (up to 20 pictures with captions), video posts (up to 15 minutes, with upload progress),
+  and pictures inside posts and comments; share a link, picture or video to Faden to start a post
 - Inbox with an unread badge
 - Multiple accounts with a switcher, plus logged-out browsing
 
@@ -93,7 +93,7 @@ Free. No ads, no tracking, no account with us.
 - Hide, blur or show NSFW posts; blur spoilers
 - Default comment sort, muted videos, slide to go back, in-app browser
 
-**Not yet:** video uploads, offline reading, widgets.
+**Not yet:** widgets.
 
 </details>
 

@@ -93,7 +93,7 @@ data class ModMailConversationRoute(val id: String) : NavKey
 
 /**
  * A new post. The rest prefill it, from something shared to Faden: a [title], a link post's [url], a text post's
- * [text], or the pictures of a photo or gallery post as content: [photos] URIs.
+ * [text], the pictures of a photo or gallery post as content: [photos] URIs, or a video post's content: [video] URI.
  */
 @Serializable
 data class SubmitRoute(
@@ -102,6 +102,7 @@ data class SubmitRoute(
     val url: String = "",
     val text: String = "",
     val photos: List<String> = emptyList(),
+    val video: String = "",
 ) : NavKey
 
 enum class ComposeMode { REPLY, EDIT, MESSAGE }

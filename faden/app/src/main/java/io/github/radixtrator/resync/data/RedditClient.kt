@@ -25,6 +25,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okio.buffer
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -133,7 +134,15 @@ class RedditClient(
     suspend fun uploadImage(filename: String, mime: String, bytes: ByteArray): String = uploadMedia(filename, mime, bytes).url
 
     /** [uploadImage], also giving the asset id that a gallery post's items name. */
-    suspend fun uploadMedia(filename: String, mime: String, bytes: ByteArray): UploadedMedia {
+    suspend fun uploadMedia(filename: String, mime: String, bytes: ByteArray): UploadedMedia =
+        uploadMedia(filename, mime, bytes.toRequestBody(mime.toMediaType()))
+
+    /**
+     * [uploadMedia] from a [file] body, which can stream (a video too big to hold in memory); [onProgress] hears the
+     * share of it sent so far, 0 to 1.
+     */
+    suspend fun uploadMedia(filename: String, mime: String, file: okhttp3.RequestBody, onProgress: (Float) -> Unit = {}): UploadedMedia {
+        if (configStore.demoMode) return DemoWrites.upload(filename, onProgress)
         val lease = post("/api/media/asset.json", mapOf("filepath" to filename, "mimetype" to mime)).jsonObject
         val args = lease.obj("args") ?: throw RedditException(t("Reddit didn't offer an upload"))
         val action = args.string("action") ?: throw RedditException(t("Reddit didn't offer an upload"))
@@ -142,7 +151,7 @@ class RedditClient(
         val form = okhttp3.MultipartBody.Builder().setType(okhttp3.MultipartBody.FORM).apply {
             fields.forEach { f -> addFormDataPart(f.string("name").orEmpty(), f.string("value").orEmpty()) }
             // S3 wants the file last.
-            addFormDataPart("file", filename, bytes.toRequestBody(mime.toMediaType()))
+            addFormDataPart("file", filename, ProgressBody(file, onProgress))
         }.build()
         val key = fields.firstOrNull { it.string("name") == "key" }?.string("value") ?: throw RedditException(t("Reddit's upload form had no key"))
         val code = withContext(Dispatchers.IO) {
@@ -321,3 +330,23 @@ class RedditClient(
 
 /** An image uploaded to Reddit: its hosted [url], and the [assetId] a gallery post refers to it by. */
 data class UploadedMedia(val url: String, val assetId: String?)
+
+/** [inner], telling [onProgress] what share of it has been written (when its length is known). */
+private class ProgressBody(private val inner: okhttp3.RequestBody, private val onProgress: (Float) -> Unit) : okhttp3.RequestBody() {
+    override fun contentType() = inner.contentType()
+    override fun contentLength() = inner.contentLength()
+    override fun writeTo(sink: okio.BufferedSink) {
+        val total = contentLength()
+        var sent = 0L
+        val counting = object : okio.ForwardingSink(sink) {
+            override fun write(source: okio.Buffer, byteCount: Long) {
+                super.write(source, byteCount)
+                sent += byteCount
+                if (total > 0) onProgress((sent.toFloat() / total).coerceAtMost(1f))
+            }
+        }
+        val buffered = counting.buffer()
+        inner.writeTo(buffered)
+        buffered.flush()
+    }
+}

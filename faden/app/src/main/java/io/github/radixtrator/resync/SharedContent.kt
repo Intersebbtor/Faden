@@ -7,8 +7,8 @@ import io.github.radixtrator.resync.ui.navigation.SubmitRoute
 
 /**
  * Something shared to Faden from another app (Android's share sheet), turned into a new post: a link shared from
- * a browser becomes a link post titled with the page's title, other text a text post, a picture a photo post and
- * several pictures a gallery.
+ * a browser becomes a link post titled with the page's title, other text a text post, a picture a photo post,
+ * several pictures a gallery and a video a video post.
  */
 object SharedContent {
     private val URL = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
@@ -24,7 +24,17 @@ object SharedContent {
             val stream = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
             return photos(listOfNotNull(stream?.toString()), intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra(Intent.EXTRA_TEXT))
         }
+        if (type.startsWith("video/")) {
+            val stream = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            return video(stream?.toString(), intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra(Intent.EXTRA_TEXT))
+        }
         return text(intent.getStringExtra(Intent.EXTRA_TEXT), intent.getStringExtra(Intent.EXTRA_SUBJECT))
+    }
+
+    /** A video post from a shared video, held to the same content:-only rule as [photos]. */
+    internal fun video(uri: String?, title: String?): SubmitRoute? {
+        if (uri == null || !isOthersContent(uri)) return null
+        return SubmitRoute(title = title.orEmpty().trim().take(TITLE_MAX), video = uri)
     }
 
     /**
