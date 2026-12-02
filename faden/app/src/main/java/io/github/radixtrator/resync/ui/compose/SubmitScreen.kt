@@ -73,7 +73,17 @@ import kotlinx.coroutines.launch
 private const val SUBMIT_DRAFT = "submit"
 
 class SubmitViewModel(private val container: AppContainer) : ViewModel() {
-    data class State(val sending: Boolean = false, val postId: String? = null, val error: String? = null)
+    /**
+     * [progress] is a video upload's share sent so far; [processing] means a video went up but Reddit hasn't listed
+     * the post yet.
+     */
+    data class State(
+        val sending: Boolean = false,
+        val postId: String? = null,
+        val error: String? = null,
+        val progress: Float? = null,
+        val processing: Boolean = false,
+    )
 
     private val _state = MutableStateFlow(State())
     val state = _state.asStateFlow()
@@ -125,6 +135,38 @@ class SubmitViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /**
+     * A video post from the video at [uri]: checks its length and size, uploads a frame as its poster and the video
+     * itself (with progress), then finishes with the post's id, or with [State.processing] while Reddit is still
+     * working on the video.
+     */
+    fun submitVideo(context: android.content.Context, subreddit: String, title: String, uri: android.net.Uri, nsfw: Boolean, spoiler: Boolean, sendReplies: Boolean, flair: LinkFlair?) {
+        if (_state.value.sending) return
+        val me = container.username.value
+        if (me == null) {
+            _state.value = State(error = t("Log in to post"))
+            return
+        }
+        _state.value = State(sending = true)
+        viewModelScope.launch {
+            runCatching {
+                val video = probeVideo(context, uri)
+                video.problem?.let { error(it) }
+                val frame = video.frame ?: error(t("Couldn't read that video"))
+                val poster = GalleryUpload("poster.jpg", "image/jpeg", withContext(Dispatchers.Default) { posterJpeg(frame) })
+                val upload = videoUpload(context, uri, video.mime, video.bytes)
+                container.api.submitVideo(
+                    subreddit.trim().removePrefix("r/").removePrefix("/r/"), title.trim(), me, upload, poster,
+                    nsfw, spoiler, sendReplies, flair,
+                ) { sent -> _state.update { it.copy(progress = sent) } }
+            }.onSuccess { id ->
+                container.drafts.clear(SUBMIT_DRAFT)
+                _state.value = if (id != null) State(postId = id) else State(processing = true)
+            }
+                .onFailure { e -> _state.value = State(error = e.message ?: t("Couldn't post")) }
+        }
+    }
+
     private suspend fun read(context: android.content.Context, uri: android.net.Uri, base: String): GalleryUpload {
         val resolver = context.contentResolver
         val mime = resolver.getType(uri) ?: "image/jpeg"
@@ -136,7 +178,7 @@ class SubmitViewModel(private val container: AppContainer) : ViewModel() {
     fun errorShown() = _state.update { it.copy(error = null) }
 }
 
-/** Text, link, photo and gallery posts; [route] can prefill one with something shared to Faden. */
+/** Text, link, photo, gallery and video posts; [route] can prefill one with something shared to Faden. */
 @Composable
 fun SubmitScreen(route: SubmitRoute, container: AppContainer) {
     val nav = LocalNavigator.current
@@ -146,11 +188,21 @@ fun SubmitScreen(route: SubmitRoute, container: AppContainer) {
     var title by rememberSaveable { mutableStateOf(route.title) }
     var isLink by rememberSaveable { mutableStateOf(route.url.isNotEmpty() && route.photos.isEmpty()) }
     var isPhoto by rememberSaveable { mutableStateOf(route.photos.isNotEmpty()) }
+    // A video post is one video, never mixed with pictures.
+    var isVideo by rememberSaveable { mutableStateOf(route.video.isNotEmpty()) }
+    var video by rememberSaveable { mutableStateOf(route.video) }
     // One picture is a photo post, two or more a gallery (up to Reddit's 20).
     var photos by rememberSaveable { mutableStateOf(ArrayList(route.photos)) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetMultipleContents()) { uris ->
         if (uris.isNotEmpty()) photos = ArrayList((photos + uris.map { it.toString() }).distinct().take(SharedContent.GALLERY_MAX))
+    }
+    val videoPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) video = uri.toString()
+    }
+    val pickedVideo by androidx.compose.runtime.produceState<PickedVideo?>(null, video) {
+        value = null
+        if (video.isNotEmpty()) value = probeVideo(context, android.net.Uri.parse(video))
     }
     var body by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         // Shared text starts the post; otherwise the unsent draft comes back.
@@ -173,9 +225,22 @@ fun SubmitScreen(route: SubmitRoute, container: AppContainer) {
     var rulesOpen by rememberSaveable { mutableStateOf(false) }
     val community = subreddit.trim().removePrefix("r/").removePrefix("/r/")
     val snackbar = remember { SnackbarHostState() }
-    val canPost = subreddit.isNotBlank() && title.isNotBlank() && (isPhoto && photos.isNotEmpty() || !isPhoto && (!isLink || url.startsWith("http"))) && !state.sending
+    val hasContent = when {
+        isVideo -> video.isNotEmpty() && pickedVideo != null && pickedVideo?.problem == null
+        isPhoto -> photos.isNotEmpty()
+        else -> !isLink || url.startsWith("http")
+    }
+    val canPost = subreddit.isNotBlank() && title.isNotBlank() && hasContent && !state.sending
 
     LaunchedEffect(state.postId) { state.postId?.let { nav.replaceTop(PostRoute(it)) } }
+    // Reddit lists a video post only once it's processed: the profile's Posts tab shows it when it's ready.
+    LaunchedEffect(state.processing) {
+        val me = container.username.value
+        if (state.processing && me != null) {
+            android.widget.Toast.makeText(context, t("Posted. Reddit is still processing the video; it shows up in your posts when it's ready"), android.widget.Toast.LENGTH_LONG).show()
+            nav.replaceTop(io.github.radixtrator.resync.ui.navigation.UserRoute(me, io.github.radixtrator.resync.data.UserWhere.SUBMITTED))
+        }
+    }
     LaunchedEffect(state.error) {
         state.error?.let {
             snackbar.showSnackbar(it)
@@ -201,13 +266,20 @@ fun SubmitScreen(route: SubmitRoute, container: AppContainer) {
                 title = { Text(t("Create post")) },
                 actions = {
                     if (state.sending) {
-                        CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
+                        val progress = state.progress
+                        if (progress != null) {
+                            CircularProgressIndicator({ progress }, Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
+                        } else {
+                            CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
+                        }
                     } else {
                         TextButton(
                             enabled = canPost,
                             onClick = {
                                 val flair = flairText?.let { LinkFlair(it, flairColor, flairId) }
-                                if (isPhoto) {
+                                if (isVideo) {
+                                    vm.submitVideo(context, subreddit, title, android.net.Uri.parse(video), nsfw, spoiler, sendReplies, flair)
+                                } else if (isPhoto) {
                                     vm.submitPhotos(context, subreddit, title, photos.map(android.net.Uri::parse), nsfw, spoiler, sendReplies, flair)
                                 } else {
                                     vm.submit(subreddit, title, isLink, if (isLink) url else body.text, nsfw, spoiler, sendReplies, flair)
@@ -250,9 +322,10 @@ fun SubmitScreen(route: SubmitRoute, container: AppContainer) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !isLink && !isPhoto, onClick = { isLink = false; isPhoto = false }, label = { Text(t("Text")) })
-                FilterChip(selected = isLink && !isPhoto, onClick = { isLink = true; isPhoto = false }, label = { Text(t("Link")) })
-                FilterChip(selected = isPhoto, onClick = { isPhoto = true }, label = { Text(if (photos.size > 1) t("Gallery") else t("Photo")) })
+                FilterChip(selected = !isLink && !isPhoto && !isVideo, onClick = { isLink = false; isPhoto = false; isVideo = false }, label = { Text(t("Text")) })
+                FilterChip(selected = isLink && !isPhoto && !isVideo, onClick = { isLink = true; isPhoto = false; isVideo = false }, label = { Text(t("Link")) })
+                FilterChip(selected = isPhoto, onClick = { isPhoto = true; isVideo = false }, label = { Text(if (photos.size > 1) t("Gallery") else t("Photo")) })
+                FilterChip(selected = isVideo, onClick = { isVideo = true; isPhoto = false }, label = { Text(t("Video")) })
             }
             OutlinedTextField(
                 value = title,
@@ -261,7 +334,18 @@ fun SubmitScreen(route: SubmitRoute, container: AppContainer) {
                 supportingText = { Text("${title.length}/300") },
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (isPhoto) {
+            if (isVideo) {
+                VideoPick(
+                    video = pickedVideo,
+                    picked = video.isNotEmpty(),
+                    onChoose = { videoPicker.launch("video/*") },
+                    onRemove = { video = "" },
+                )
+                state.progress?.takeIf { state.sending }?.let { sent ->
+                    androidx.compose.material3.LinearProgressIndicator({ sent }, Modifier.fillMaxWidth())
+                    Text(t("Uploading video… {0}%", (sent * 100).toInt()), style = MaterialTheme.typography.bodySmall)
+                }
+            } else if (isPhoto) {
                 PhotoPicks(
                     photos = photos,
                     onAdd = { picker.launch("image/*") },

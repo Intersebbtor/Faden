@@ -462,6 +462,42 @@ class RedditApi(private val client: RedditClient) {
                 "resubmit" to "true",
             ) + (flair?.id?.let { mapOf("flair_id" to it, "flair_text" to flair.text) } ?: emptyMap()),
         )
+        return submittedOrNewest(root, author, title)
+    }
+
+    /**
+     * A video post: uploads the [poster] frame and the [video] (whose progress [onProgress] hears), then submits them.
+     * Like photos, Reddit answers before the post exists and lists it only once the video is processed, so this is
+     * null when it hasn't shown up after a short wait.
+     */
+    suspend fun submitVideo(
+        subreddit: String,
+        title: String,
+        author: String,
+        video: VideoUpload,
+        poster: GalleryUpload,
+        nsfw: Boolean,
+        spoiler: Boolean,
+        sendReplies: Boolean = true,
+        flair: LinkFlair? = null,
+        onProgress: (Float) -> Unit = {},
+    ): String? {
+        val posterUrl = client.uploadImage(poster.filename, poster.mime, poster.bytes)
+        val videoUrl = client.uploadMedia(video.filename, video.mime, video.body, onProgress).url
+        val root = client.post(
+            "/api/submit",
+            mapOf(
+                "api_type" to "json", "sr" to subreddit, "kind" to "video", "title" to title, "url" to videoUrl,
+                "video_poster_url" to posterUrl,
+                "nsfw" to nsfw.toString(), "spoiler" to spoiler.toString(), "sendreplies" to sendReplies.toString(),
+                "resubmit" to "true",
+            ) + (flair?.id?.let { mapOf("flair_id" to it, "flair_text" to flair.text) } ?: emptyMap()),
+        )
+        return submittedOrNewest(root, author, title)
+    }
+
+    /** The id in a submit's answer, or else the [author]'s newest post if it's the one titled [title]. */
+    private suspend fun submittedOrNewest(root: kotlinx.serialization.json.JsonElement, author: String, title: String): String? {
         runCatching { Parser.submittedId(root) }.getOrNull()?.let { return it }
         Parser.checkErrors(root)
         repeat(4) {
@@ -532,3 +568,32 @@ class RedditApi(private val client: RedditClient) {
 
 /** One picture of a gallery post, read and ready to upload. */
 class GalleryUpload(val filename: String, val mime: String, val bytes: ByteArray, val caption: String = "")
+
+/** A video for a video post: [body] streams the file, its length known so the upload can show progress. */
+class VideoUpload(val filename: String, val mime: String, val body: okhttp3.RequestBody)
+
+/** What Reddit takes in a video post, checked before uploading so a too-long or too-big video fails at once. */
+object VideoLimits {
+    /** Reddit's longest video post, 15 minutes. */
+    const val MAX_DURATION_MS = 15 * 60 * 1000L
+
+    /** Reddit's biggest video file, 1 GB. */
+    const val MAX_BYTES = 1024L * 1024 * 1024
+
+    /** Why a video of [durationMs] and [bytes] (either unknown when null) can't be posted; null if it can. */
+    fun problem(durationMs: Long?, bytes: Long?): String? = when {
+        durationMs != null && durationMs > MAX_DURATION_MS -> t("Videos can be at most 15 minutes long")
+        bytes != null && bytes > MAX_BYTES -> t("Videos can be at most 1 GB")
+        durationMs != null && durationMs <= 0L -> t("That doesn't look like a playable video")
+        else -> null
+    }
+}
+
+/** [ms] as m:ss, or h:mm:ss from an hour. */
+fun formatDuration(ms: Long): String {
+    val total = ms / 1000
+    val h = total / 3600
+    val m = total % 3600 / 60
+    val s = total % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}

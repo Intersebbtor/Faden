@@ -139,13 +139,13 @@ ui/settings    Theme (system/light/dark/black), Material You, layout, NSFW, spoi
   i.redd.it, v.redd.it, .gifv) open in-app, everything else in Custom Tabs
 - Media: zoomable image and gallery viewer, animated GIFs, v.redd.it/mp4 video, swipe up or down to close
 - Profiles, inbox (with unread badge), search, community info with join/leave and sidebar
-- Writing: replies, edits, private messages, text, link, photo and gallery posts, pictures in posts and
-  comments, markdown toolbar; sharing a link or picture to Faden starts a post
+- Writing: replies, edits, private messages, text, link, photo, gallery and video posts, pictures in posts and
+  comments, markdown toolbar; sharing a link, picture or video to Faden starts a post
 - Notifications: inbox (with Reply and Mark read actions), new posts in watched communities, post reminders
 - Moderation: modqueue, reports, spam, edited, unmoderated and comments with approve/remove/spam; modmail
 - Multiple accounts with a switcher, plus logged-out browsing
 - Settings: black (AMOLED) theme, Material You, NSFW hide/blur/show, spoiler blur, default
   comment sort, muted videos, slide-to-go-back, in-app browser
 
-Not yet: video uploads, offline reading, widgets, and the rest of the moderation tools (lock, sticky,
+Not yet: offline reading, widgets, and the rest of the moderation tools (lock, sticky,
 distinguish, bans).

@@ -4,6 +4,8 @@ import io.github.radixtrator.resync.data.ClipHosts
 import io.github.radixtrator.resync.data.CrosspostSource
 import io.github.radixtrator.resync.data.RedditException
 import io.github.radixtrator.resync.data.Streamable
+import io.github.radixtrator.resync.data.VideoLimits
+import io.github.radixtrator.resync.data.formatDuration
 import io.github.radixtrator.resync.ui.navigation.RedditLinks
 import io.github.radixtrator.resync.ui.navigation.VideoRoute
 import io.github.radixtrator.resync.ui.navigation.YouTube
@@ -104,6 +106,30 @@ class SharingAndPollsTest {
         val many = (1..25).map { "content://media/external/images/$it" }
         val gallery = SharedContent.photos(listOf("file:///sdcard/x.jpg") + many, null)!!
         assertEquals(many.take(20), gallery.photos)
+    }
+
+    @Test
+    fun `a shared video only comes from another app's content URI`() {
+        assertEquals(
+            SubmitRoute(title = "Clip", video = "content://media/external/video/7"),
+            SharedContent.video("content://media/external/video/7", " Clip "),
+        )
+        assertNull(SharedContent.video("file:///data/data/${BuildConfig.APPLICATION_ID}/files/x.mp4", null))
+        assertNull(SharedContent.video("content://${BuildConfig.APPLICATION_ID}.provider/x.mp4", null))
+        assertNull(SharedContent.video(null, "Clip"))
+    }
+
+    @Test
+    fun `videos are held to Reddit's length and size`() {
+        assertNull(VideoLimits.problem(60_000L, 50L * 1024 * 1024))
+        assertNull(VideoLimits.problem(VideoLimits.MAX_DURATION_MS, VideoLimits.MAX_BYTES))
+        assertNull(VideoLimits.problem(null, null))
+        assertEquals("Videos can be at most 15 minutes long", VideoLimits.problem(VideoLimits.MAX_DURATION_MS + 1, 10L))
+        assertEquals("Videos can be at most 1 GB", VideoLimits.problem(1_000L, VideoLimits.MAX_BYTES + 1))
+        assertEquals("That doesn't look like a playable video", VideoLimits.problem(0L, 10L))
+        assertEquals("0:05", formatDuration(5_400L))
+        assertEquals("14:59", formatDuration(899_000L))
+        assertEquals("1:02:03", formatDuration(3_723_000L))
     }
 
     @Test
