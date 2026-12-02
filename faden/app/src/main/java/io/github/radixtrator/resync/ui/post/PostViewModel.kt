@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.radixtrator.resync.AppContainer
 import io.github.radixtrator.resync.ContentEvent
+import io.github.radixtrator.resync.data.trackingStale
 import io.github.radixtrator.resync.data.Comment
 import io.github.radixtrator.resync.data.CommentNode
 import io.github.radixtrator.resync.data.CommentSort
@@ -62,6 +63,8 @@ class PostViewModel(
         val postDeleted: Boolean = false,
         /** Sports mode: comments reload by themselves every [sportsRefreshSeconds]. */
         val sportsMode: Boolean = false,
+        /** The thread came from the offline cache: the network failed, so this is the copy saved last time. */
+        val offline: Boolean = false,
     )
 
     companion object {
@@ -128,7 +131,9 @@ class PostViewModel(
             val editsBefore = postEdits
             val requestedAt = System.currentTimeMillis() / 1000
             try {
-                val result = container.api.comments(postId, _state.value.sort, focusCommentId, context, settings.commentCount.limit)
+                val (result, stale) = trackingStale {
+                    container.api.comments(postId, _state.value.sort, focusCommentId, context, settings.commentCount.limit)
+                }
                 val color = withTimeoutOrNull(1_000) { linkColor.filterNotNull().first() }
                 val comments = withContext(Dispatchers.Default) {
                     shown(result.comments).also { all ->
@@ -152,11 +157,13 @@ class PostViewModel(
                         collapsed = folded.filterTo(HashSet()) { id -> id in ids },
                         loading = false,
                         refreshing = false,
+                        offline = stale,
                     )
                 }
                 loadedOnce = true
-                // A single thread is only part of the post, so it doesn't count as having seen all of it.
-                if (focusCommentId == null) container.threadVisits.record(postId, requestedAt)
+                // A single thread is only part of the post, so it doesn't count as having seen all of it; nor does an
+                // old saved copy, whose newest comments may be long gone.
+                if (focusCommentId == null && !stale) container.threadVisits.record(postId, requestedAt)
                 _state.value.post?.let(PostCache::put)
                 // The rest, ahead of the scroll.
                 prepareJob?.cancel()

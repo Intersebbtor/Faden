@@ -17,6 +17,11 @@ Faden stores is in its private app storage, which other apps can't read:
 - a random ID, made on first use, that Faden sends Reddit when you browse logged out (Reddit asks apps for a stable
   device ID with those requests);
 - cached images and videos (videos up to 100 MB), which Android may clear at any time;
+- an offline copy of the Reddit feeds, threads and other pages you've opened (up to 30 MB per account, plus 30 MB for
+  browsing logged out), so they still load without a connection. Each account's copy is kept in its own folder in the
+  app's cache, named after the account, and is only shown while that account is active. Your inbox and modmail are
+  never kept. Android may clear it at any time; Settings › Data options › Clear offline cache deletes it, and logging
+  out deletes that account's copy;
 - the last crash report, if the app crashed;
 - after you restore a backup, a copy of everything as it was before (accounts included), so the restore can be
   undone. It's deleted after 7 days, or as soon as you log out.
@@ -51,6 +56,6 @@ Links you tap that Faden has no page for open in your browser, which then follow
 ## Deleting your data
 
 Logging out of an account (the Log out button beside your name in the account sheet) deletes its tokens from your
-phone, along with the pre-restore copy described above, if there is one. To revoke Faden's access on
+phone, along with its offline copy and the pre-restore copy described above, if there is one. To revoke Faden's access on
 Reddit's side as well, remove the app under [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps). Uninstalling
 Faden deletes everything it stored, except backups and downloaded media you saved to your own folders.

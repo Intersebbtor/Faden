@@ -1,6 +1,7 @@
 package io.github.radixtrator.resync.i18n
 
 internal fun germanFeed(): Map<String, String> = mapOf(
+    "Offline – showing saved copy" to "Offline – gespeicherte Kopie",
     "Add r/{0} to a multi" to "r/{0} zu einem Multi hinzufügen",
     "You have no custom feeds yet. Create one in Explore › Custom feeds, then add communities here." to "Du hast noch keine eigenen Feeds. Erstell einen unter Entdecken › Eigene Feeds und füg dann hier Subs hinzu.",
     "Removed from {0}" to "Aus {0} entfernt",

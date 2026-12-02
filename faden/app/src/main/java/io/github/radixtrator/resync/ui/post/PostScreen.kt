@@ -8,6 +8,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.LoadingIndicator
 import io.github.radixtrator.resync.ui.common.Avatar
 import io.github.radixtrator.resync.i18n.t
+import io.github.radixtrator.resync.ui.common.OfflineChip
 import io.github.radixtrator.resync.i18n.tc
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -347,6 +348,9 @@ fun PostScreen(route: PostRoute, container: AppContainer) {
                         isRefreshing = state.refreshing,
                         modifier = Modifier.align(Alignment.TopCenter),
                     )
+                
+                    // Here rather than in the content: the indicator slot draws over it, whatever the content returns.
+                    if (state.offline && !state.refreshing) OfflineChip(onRetry = { vm.load(refresh = true) }, modifier = Modifier.align(Alignment.TopCenter))
                 },
                 onRefresh = { vm.load(refresh = true) },
                 modifier = Modifier.padding(padding).fillMaxSize(),
