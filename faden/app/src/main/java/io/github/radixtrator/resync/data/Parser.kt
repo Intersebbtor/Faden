@@ -230,6 +230,7 @@ object Parser {
             media = if (original != null) media(original) else media(d),
             flairColor = flairColor(d.string("link_flair_background_color")),
             locked = d.bool("locked"),
+            ignoreReports = d.bool("ignore_reports"),
             authorFlair = flair(d, "author"),
             upvoteRatio = (d["upvote_ratio"] as? JsonPrimitive)?.content?.toFloatOrNull(),
             distinguished = d.string("distinguished"),
@@ -432,6 +433,8 @@ object Parser {
                 saved = d.bool("saved"),
                 authorFullname = d.string("author_fullname"),
                 gifs = commentGifs(d),
+                locked = d.bool("locked"),
+                ignoreReports = d.bool("ignore_reports"),
             )
             "more" -> MoreComments(
                 id = id,

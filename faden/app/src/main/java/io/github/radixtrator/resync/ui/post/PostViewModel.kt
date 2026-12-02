@@ -7,6 +7,7 @@ import io.github.radixtrator.resync.AppContainer
 import io.github.radixtrator.resync.ContentEvent
 import io.github.radixtrator.resync.data.Comment
 import io.github.radixtrator.resync.data.CommentNode
+import io.github.radixtrator.resync.data.ModAction
 import io.github.radixtrator.resync.data.CommentSort
 import io.github.radixtrator.resync.data.CommentTree
 import io.github.radixtrator.resync.data.MoreComments
@@ -244,6 +245,17 @@ class PostViewModel(
                 event.fullname == post.fullname -> load(refresh = true)
                 else -> updateComment(event.fullname) {
                     it.copy(body = event.body, bodyHtml = event.bodyHtml ?: it.bodyHtml, edited = true)
+                }
+            }
+            is ContentEvent.Moderated -> when {
+                event.fullname == post.fullname -> _state.update { it.copy(post = event.action.apply(post)) }
+                else -> {
+                    val action = event.action
+                    // Reddit keeps one stickied comment per post, so pinning one unpins the last.
+                    if (action is ModAction.Distinguish && action.on && action.sticky) {
+                        _state.update { s -> s.copy(comments = s.comments.map { if (it is Comment && it.stickied) it.copy(stickied = false) else it }) }
+                    }
+                    updateComment(event.fullname) { action.apply(it) }
                 }
             }
             is ContentEvent.Deleted -> when {

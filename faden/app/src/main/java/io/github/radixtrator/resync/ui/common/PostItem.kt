@@ -160,6 +160,8 @@ fun PostActionsSheet(
     var addingToMulti by remember { mutableStateOf(false) }
     var reminding by remember { mutableStateOf(false) }
     var labeling by remember { mutableStateOf(false) }
+    var moderating by remember { mutableStateOf(false) }
+    val moderator = rememberModerates(post.subreddit)
     val container = LocalContainer.current
     val context = LocalContext.current
     val watchedPosts by container.watch.posts.collectAsStateWithLifecycle()
@@ -222,6 +224,10 @@ fun PostActionsSheet(
     }
     if (labeling) {
         SavedLabelsSheet(post.fullname, onDismiss)
+        return
+    }
+    if (moderating) {
+        PostModSheet(post, onDismiss)
         return
     }
 
@@ -317,6 +323,7 @@ fun PostActionsSheet(
                 )
                 if (post.saved) OptionRow(t("Labels..."), AppIcons.Tag, onClick = { labeling = true })
                 if (!isOwn) OptionRow(t("Report"), AppIcons.Report, onClick = { reporting = true })
+                if (moderator) OptionRow(t("Moderate..."), AppIcons.Shield, onClick = { moderating = true })
                 HorizontalDivider()
                 OptionRow("/u/${post.author}", Symbols.AccountCircle, onClick = { act { nav.push(UserRoute(post.author)) } })
                 OptionRow("/r/${post.subreddit}", AppIcons.Compass, onClick = { act { nav.push(FeedRoute(post.subreddit)) } })

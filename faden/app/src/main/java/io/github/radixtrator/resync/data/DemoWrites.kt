@@ -23,8 +23,18 @@ internal object DemoWrites {
                 }
             }
         }
-        else -> JsonObject(emptyMap())
+        in MOD_PATHS -> ok()
+        else -> if (path.matches(Regex("/r/[^/]+/api/friend"))) ok() else JsonObject(emptyMap())
     }
+
+    /** Moderator actions: Reddit answers these with an empty error list, and the app shows the change itself. */
+    private val MOD_PATHS = setOf(
+        "/api/approve", "/api/remove", "/api/lock", "/api/unlock", "/api/marknsfw", "/api/unmarknsfw",
+        "/api/spoiler", "/api/unspoiler", "/api/ignore_reports", "/api/unignore_reports",
+        "/api/set_subreddit_sticky", "/api/distinguish",
+    )
+
+    private fun ok(): JsonElement = buildJsonObject { putJsonObject("json") { putJsonArray("errors") {} } }
 
     private fun comment(thingId: String, text: String, isEdit: Boolean): JsonElement {
         val id = if (isEdit) thingId.removePrefix("t1_") else "demo${++counter}"

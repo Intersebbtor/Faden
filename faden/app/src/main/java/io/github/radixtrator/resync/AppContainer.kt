@@ -3,6 +3,7 @@ package io.github.radixtrator.resync
 import android.content.Context
 import android.widget.Toast
 import io.github.radixtrator.resync.data.Account
+import io.github.radixtrator.resync.data.ModAction
 import io.github.radixtrator.resync.data.AccountStore
 import io.github.radixtrator.resync.data.ApiConfig
 import io.github.radixtrator.resync.data.ApiConfigStore
@@ -59,6 +60,8 @@ sealed interface ContentEvent {
     data class Replied(val parentFullname: String, val comment: Comment) : ContentEvent
     data class Edited(val fullname: String, val body: String, val bodyHtml: String?) : ContentEvent
     data class Deleted(val fullname: String) : ContentEvent
+    /** Reddit accepted moderator [action] on [fullname]. */
+    data class Moderated(val fullname: String, val action: ModAction) : ContentEvent
 }
 
 /** Manual DI: one instance per process, owned by [FadenApp]. */
@@ -167,6 +170,33 @@ class AppContainer(context: Context) {
     fun setWatching(community: String, on: Boolean) {
         if (on) watch.watch(community, since = System.currentTimeMillis() / 1000) else watch.unwatch(community)
         WatchWorker.schedule(appContext, !watch.isEmpty)
+    }
+
+    /** Runs moderator [action] on [fullname] in the background, says how it went and tells open screens once Reddit accepts it. */
+    fun moderate(fullname: String, action: ModAction) {
+        scope.launch {
+            runCatching { action.run(api, fullname) }
+                .onSuccess {
+                    emit(ContentEvent.Moderated(fullname, action))
+                    Toast.makeText(appContext, action.done, Toast.LENGTH_SHORT).show()
+                }
+                .onFailure { Toast.makeText(appContext, t("Moderation failed: {0}", it.message), Toast.LENGTH_SHORT).show() }
+        }
+    }
+
+    /** Bans [user] from [subreddit] ([days] null = permanent), in the background like [moderate]. */
+    fun ban(subreddit: String, user: String, days: Int?, reason: String, message: String, note: String) {
+        scope.launch {
+            val result = runCatching { api.ban(subreddit, user, days, reason, message, note) }
+            Toast.makeText(appContext, result.fold({ t("Banned u/{0}", user) }, { t("Couldn't ban: {0}", it.message) }), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun mute(subreddit: String, user: String) {
+        scope.launch {
+            val result = runCatching { api.mute(subreddit, user) }
+            Toast.makeText(appContext, result.fold({ t("Muted u/{0}", user) }, { t("Couldn't mute: {0}", it.message) }), Toast.LENGTH_SHORT).show()
+        }
     }
 
     /** Sync's post Watch: notify about new comments on [post] from now on. */
@@ -308,8 +338,9 @@ class AppContainer(context: Context) {
         }
     }
 
-    /** The account [refreshSubscriptions] last loaded, so opening feeds doesn't refetch every time. */
+    /** The account [refreshSubscriptions] last loaded each list for, so opening feeds doesn't refetch every time. */
     private var subscriptionsLoadedFor: String? = null
+    private var moderatedLoadedFor: String? = null
 
     /** Loads subscriptions and moderated communities once per account; [force] reloads anyway. */
     suspend fun refreshSubscriptions(force: Boolean = false) {
@@ -318,15 +349,18 @@ class AppContainer(context: Context) {
             _subscriptions.value = emptyList()
             _moderated.value = emptyList()
             subscriptionsLoadedFor = null
+            moderatedLoadedFor = null
             return
         }
-        if (!force && subscriptionsLoadedFor == user) return
-        runCatching { api.subscriptions() }.onSuccess { subs ->
-            subscriptionsLoadedFor = user // only once it worked, so a failure retries next time
+        // Each is marked loaded only once it worked, so a failure retries next time.
+        if (force || subscriptionsLoadedFor != user) runCatching { api.subscriptions() }.onSuccess { subs ->
+            subscriptionsLoadedFor = user
             _subscriptions.value = subs.map { it.name }
             _subredditIcons.value += subs.iconsByName()
         }
-        runCatching { api.moderated() }.onSuccess { subs ->
+        // Also what decides where posts and comments offer moderator actions.
+        if (force || moderatedLoadedFor != user) runCatching { api.moderated() }.onSuccess { subs ->
+            moderatedLoadedFor = user
             _moderated.value = subs.map { it.name }
             _subredditIcons.value += subs.iconsByName()
         }
@@ -358,6 +392,7 @@ class AppContainer(context: Context) {
         _subscriptions.value = emptyList()
         _moderated.value = emptyList()
         subscriptionsLoadedFor = null
+        moderatedLoadedFor = null
     }
 
     private fun List<Subreddit>.iconsByName() = mapNotNull { sub -> sub.iconUrl?.let { sub.name.lowercase() to it } }.toMap()

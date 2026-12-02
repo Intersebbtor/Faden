@@ -293,6 +293,61 @@ class RedditApi(private val client: RedditClient) {
         client.post("/api/remove", mapOf("id" to fullname, "spam" to spam.toString()))
     }
 
+    /** Locks [fullname] (a post or comment) against new replies, or unlocks it. */
+    suspend fun setLocked(fullname: String, locked: Boolean) {
+        client.post(if (locked) "/api/lock" else "/api/unlock", mapOf("id" to fullname))
+    }
+
+    suspend fun setNsfw(fullname: String, nsfw: Boolean) {
+        client.post(if (nsfw) "/api/marknsfw" else "/api/unmarknsfw", mapOf("id" to fullname))
+    }
+
+    suspend fun setSpoiler(fullname: String, spoiler: Boolean) {
+        client.post(if (spoiler) "/api/spoiler" else "/api/unspoiler", mapOf("id" to fullname))
+    }
+
+    /** Stops (or restarts) reports on [fullname] reaching the mod queue. */
+    suspend fun setIgnoreReports(fullname: String, ignore: Boolean) {
+        client.post(if (ignore) "/api/ignore_reports" else "/api/unignore_reports", mapOf("id" to fullname))
+    }
+
+    /** Pins post [fullname] to the top of its community in [slot] (1 or 2, Reddit's two "announcement" spots); null unpins it. */
+    suspend fun setPostSticky(fullname: String, slot: Int?) {
+        val params = mutableMapOf("api_type" to "json", "id" to fullname, "state" to (slot != null).toString())
+        if (slot != null) params["num"] = slot.toString()
+        Parser.checkErrors(client.post("/api/set_subreddit_sticky", params))
+    }
+
+    /**
+     * Marks your own post or comment [fullname] as said by a moderator ([on]), or takes the mark off. [sticky] also
+     * pins a top-level comment above the others (Reddit's way of stickying comments).
+     */
+    suspend fun distinguish(fullname: String, on: Boolean, sticky: Boolean = false) {
+        val params = mutableMapOf("api_type" to "json", "id" to fullname, "how" to if (on) "yes" else "no")
+        if (on && sticky) params["sticky"] = "true"
+        Parser.checkErrors(client.post("/api/distinguish", params))
+    }
+
+    /**
+     * Bans [user] from [subreddit] for [days] (1–999; null = for good). [reason] is the mods' own note (100 characters),
+     * [message] goes to the banned user with Reddit's ban notice, [note] is the internal mod note.
+     */
+    suspend fun ban(subreddit: String, user: String, days: Int?, reason: String, message: String, note: String = "") {
+        val params = mutableMapOf(
+            "api_type" to "json", "type" to "banned", "name" to user,
+            "ban_reason" to reason.take(100), "ban_message" to message, "note" to (note.ifBlank { reason }).take(300),
+        )
+        if (days != null) params["duration"] = days.coerceIn(1, 999).toString()
+        Parser.checkErrors(client.post("/r/$subreddit/api/friend", params))
+    }
+
+    /** Mutes [user] in [subreddit]'s mod mail (Reddit's mutes last 3, 7 or 28 days, set in the community's settings). */
+    suspend fun mute(subreddit: String, user: String, note: String = "") {
+        Parser.checkErrors(
+            client.post("/r/$subreddit/api/friend", mapOf("api_type" to "json", "type" to "muted", "name" to user, "note" to note.take(300))),
+        )
+    }
+
     // --- New-style mod mail (needs the "modmail" scope) ---
 
     /**

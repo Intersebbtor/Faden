@@ -123,7 +123,7 @@ fun PostMeta(
         }
         if (showAuthor) {
             if (showSubreddit) append(" • ")
-            append(post.author)
+            if (post.distinguished == "moderator") withStyle(SpanStyle(color = FadenColors.Moderator)) { append(post.author) } else append(post.author)
             // Sync marks your own posts with a person after your name.
             if (post.author.equals(me, ignoreCase = true)) {
                 append(" ")
