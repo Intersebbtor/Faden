@@ -71,15 +71,27 @@ Free. No ads, no tracking, no account with us.
 
 **Writing and accounts**
 - Replies, edits, private messages, and text and link posts, with a markdown toolbar
+- Photo and gallery posts (up to 20 pictures with captions), and pictures inside posts and comments; share a link
+  or picture to Faden to start a post
 - Inbox with an unread badge
 - Multiple accounts with a switcher, plus logged-out browsing
+
+**Notifications**
+- New messages and replies, with Reply and Mark read right in the notification
+- New posts in communities you watch, and reminders to come back to a post
+
+**Moderation**
+- Modqueue, reports, spam, edited, unmoderated and new comments for communities you moderate, with approve, remove
+  and spam
+- Modmail: read, reply and archive
 
 **Settings**
 - System, light, dark and black (AMOLED) themes, Material You colours
 - Hide, blur or show NSFW posts; blur spoilers
 - Default comment sort, muted videos, slide to go back, in-app browser
 
-**Not yet:** image and video uploads when posting, notifications, offline caching, widgets and moderation tools.
+**Not yet:** video uploads, offline reading, widgets, and the rest of the moderation tools (lock, sticky,
+distinguish, bans).
 
 </details>
 
