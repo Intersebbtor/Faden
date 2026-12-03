@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +37,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -81,6 +83,7 @@ import io.github.radixtrator.resync.data.ExploreState
 import io.github.radixtrator.resync.data.Multi
 import io.github.radixtrator.resync.data.Recent
 import io.github.radixtrator.resync.data.RedditException
+import io.github.radixtrator.resync.data.SearchScope
 import io.github.radixtrator.resync.data.Subreddit
 import io.github.radixtrator.resync.data.multiName
 import io.github.radixtrator.resync.ui.common.AppIcons
@@ -95,6 +98,7 @@ import io.github.radixtrator.resync.ui.feed.SubredditInfoSheet
 import io.github.radixtrator.resync.ui.feed.rememberWatchToggle
 import io.github.radixtrator.resync.ui.feed.runAboutAction
 import io.github.radixtrator.resync.ui.navigation.LocalNavigator
+import io.github.radixtrator.resync.ui.navigation.LocalSettings
 import io.github.radixtrator.resync.ui.navigation.SearchRoute
 import io.github.radixtrator.resync.ui.navigation.UserRoute
 import kotlin.coroutines.cancellation.CancellationException
@@ -149,6 +153,8 @@ fun ExploreSheet(
     val searching = mode == ExploreMode.SEARCH || fieldFocused
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = mode == ExploreMode.SEARCH)
     val q = query.trim().removePrefix("/").removePrefix("r/")
+    // Settings › General › Default search scope: what the keyboard's search key runs and which button is filled.
+    val defaultScope = subreddit.takeIf { LocalSettings.current.searchScope == SearchScope.COMMUNITY }
 
     LaunchedEffect(Unit) { if (mode == ExploreMode.SEARCH) focus.requestFocus() }
     // Searching from the half-open sheet slides it to the top, so the keyboard doesn't hide the results.
@@ -240,7 +246,7 @@ fun ExploreSheet(
         SearchField(
             value = query,
             onChange = { query = it },
-            onSubmit = { if (q.isNotEmpty()) close { nav.push(SearchRoute(query = q)) } },
+            onSubmit = { if (q.isNotEmpty()) close { nav.push(SearchRoute(query = q, subreddit = defaultScope)) } },
             menu = { ExploreOptionsMenu(container, explore) },
             modifier = Modifier
                 .padding(horizontal = 16.dp)
@@ -260,6 +266,7 @@ fun ExploreSheet(
                 q.isNotEmpty() -> searchResults(
                     q, subscriptions, suggestions, icons, rowMenu, folds, onOpenFeed,
                     subreddit = subreddit,
+                    defaultScope = defaultScope,
                     onSearch = { inSub -> close { nav.push(SearchRoute(query = q, subreddit = inSub)) } },
                     onSearchCommunities = { close { nav.push(SearchRoute(query = q, communities = true)) } },
                     onOpenUser = { close { nav.push(UserRoute(q)) } },
@@ -394,6 +401,7 @@ private fun LazyListScope.searchResults(
     folds: Folds,
     onOpenFeed: (String?) -> Unit,
     subreddit: String?,
+    defaultScope: String?,
     onSearch: (String?) -> Unit,
     onSearchCommunities: () -> Unit,
     onOpenUser: () -> Unit,
@@ -401,8 +409,14 @@ private fun LazyListScope.searchResults(
     item(key = "search-buttons") {
         Column {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SearchButton(t("Search all"), Modifier.weight(1f)) { onSearch(null) }
-                if (subreddit != null) SearchButton(t("Search r/{0}", subreddit), Modifier.weight(1f)) { onSearch(subreddit) }
+                // The default (what the search key does) comes first and filled; the other is a tonal button beside it.
+                val all: @Composable RowScope.() -> Unit = {
+                    SearchButton(t("Search all"), isDefault = defaultScope == null, Modifier.weight(1f)) { onSearch(null) }
+                }
+                val inSub: @Composable RowScope.() -> Unit = {
+                    if (subreddit != null) SearchButton(t("Search r/{0}", subreddit), isDefault = defaultScope != null, Modifier.weight(1f)) { onSearch(subreddit) }
+                }
+                if (defaultScope != null) { inSub(); all() } else { all(); inSub() }
             }
             HorizontalDivider()
         }
@@ -754,13 +768,22 @@ private fun SearchField(
 
 /** Sync's tonal dialog button. */
 @Composable
-private fun SearchButton(label: String, modifier: Modifier, onClick: () -> Unit) {
-    FilledTonalButton(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.small,
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        modifier = modifier.height(40.dp),
-    ) { Text(label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+private fun SearchButton(label: String, isDefault: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val content: @Composable RowScope.() -> Unit = {
+        // The default also carries the keyboard's search glyph, so it reads as "what Enter does" without color.
+        if (isDefault) {
+            Icon(Symbols.Search, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    val shape = MaterialTheme.shapes.small
+    val padding = PaddingValues(horizontal = 16.dp)
+    if (isDefault) {
+        Button(onClick = onClick, shape = shape, contentPadding = padding, modifier = modifier.height(40.dp), content = content)
+    } else {
+        FilledTonalButton(onClick = onClick, shape = shape, contentPadding = padding, modifier = modifier.height(40.dp), content = content)
+    }
 }
 
 @Composable

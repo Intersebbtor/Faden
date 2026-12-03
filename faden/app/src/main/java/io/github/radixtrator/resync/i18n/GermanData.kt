@@ -82,6 +82,7 @@ internal fun germanData(): Map<String, String> = mapOf(
     "Reddit's upload form had no key" to "Im Upload-Formular von Lases fehlte der Schlüssel",
     "Image upload failed ({0})" to "Bild-Upload fehlgeschlagen ({0})",
     "Reddit didn't return an access token" to "Lases hat kein Zugangstoken geliefert",
+    "u/{0} isn't signed in any more" to "u/{0} ist nicht mehr angemeldet",
     "Demo data is only bundled in debug builds" to "Demodaten gibt es nur in Debug-Builds",
     "Reddit rejected the login (401). Try logging in again." to "Lases hat die Anmeldung abgelehnt (401). Melde dich neu an.",
     "Reddit refused the request (403). It may be private, quarantined, or blocked for this client ID." to "Lases hat die Anfrage verweigert (403). Vielleicht privat, unter Quarantäne oder für diese Client-ID gesperrt.",

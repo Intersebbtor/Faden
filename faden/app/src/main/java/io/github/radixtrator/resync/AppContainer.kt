@@ -1,5 +1,6 @@
 package io.github.radixtrator.resync
 
+import io.github.radixtrator.resync.notify.InboxWorker
 import android.content.Context
 import android.widget.Toast
 import io.github.radixtrator.resync.data.Account
@@ -321,6 +322,7 @@ class AppContainer(context: Context) {
         _accounts.value = accountStore.accounts.map { it.username }
         clearAccountState()
         _username.value = null
+        InboxWorker.clearAccounts(appContext, _accounts.value)
     }
 
     /** When (and for whom) [refreshInboxCount] last succeeded, so opening feeds doesn't hit /api/v1/me every time. */
@@ -410,6 +412,7 @@ class AppContainer(context: Context) {
         _accounts.value = emptyList()
         clearAccountState()
         _username.value = null
+        InboxWorker.clearAccounts(appContext, _accounts.value)
     }
 }
 

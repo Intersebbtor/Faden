@@ -27,7 +27,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.buffer
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 
 class RedditException(message: String, val code: Int = 0) : IOException(message)
 
@@ -53,6 +56,9 @@ class RedditClient(
             .build()
     }
     private val tokenLock = Mutex()
+
+    /** Access tokens for saved accounts other than the active one ([AsAccount]): name to token and expiry. Memory only. */
+    private val otherTokens = ConcurrentHashMap<String, Pair<String, Long>>()
 
     /** [http] with the active account's offline cache: every API call goes through it, token requests don't. */
     private val apiHttp: OkHttpClient get() = offlineCache.client(http, tokens.activeUsername)
@@ -198,7 +204,11 @@ class RedditClient(
     }
 
     private suspend fun executeOnline(builder: Request.Builder): JsonElement {
-        var token = accessToken(forceRefresh = false)
+        // Inside [AsAccount] for a saved account that isn't the active one: its own token, and no offline cache (that's per
+        // active account).
+        val other = currentCoroutineContext()[AsAccount]?.username?.takeIf { it != tokens.activeUsername }
+        val httpClient = if (other != null) http else apiHttp
+        var token = if (other != null) otherToken(other, forceRefresh = false) else accessToken(forceRefresh = false)
         repeat(2) { attempt ->
             val request = builder
                 .header("User-Agent", config.userAgent)
@@ -206,14 +216,14 @@ class RedditClient(
                 .build()
             // Parsed off the main thread as well: a big comment thread is megabytes of JSON.
             val (code, json) = withContext(Dispatchers.IO) {
-                apiHttp.newCall(request).execute().use { response ->
+                httpClient.newCall(request).execute().use { response ->
                     // 202 and 204 carry no JSON: /api/read_all_messages answers 202 with an HTML "Accepted" page.
                     val ok = response.code in 200..299 && response.code != 202 && response.code != 204
                     response.code to if (ok) decodeBody(response) else null
                 }
             }
             if (code == 401 && attempt == 0) {
-                token = accessToken(forceRefresh = true)
+                token = if (other != null) otherToken(other, forceRefresh = true) else accessToken(forceRefresh = true)
                 return@repeat
             }
             if (code !in 200..299) throw RedditException(httpError(code), code)
@@ -243,6 +253,21 @@ class RedditClient(
             tokenRequest("grant_type" to INSTALLED_CLIENT_GRANT, "device_id" to tokens.deviceId)
         }
         storeAccessToken(response)
+    }
+
+    /** A token for saved account [username], minted from its refresh token without touching the active session's. */
+    private suspend fun otherToken(username: String, forceRefresh: Boolean): String {
+        val refresh = tokens.accounts.firstOrNull { it.username == username }?.refreshToken
+        if (refresh == null) {
+            otherTokens.remove(username)
+            throw RedditException(t("u/{0} isn't signed in any more", username))
+        }
+        val cached = otherTokens[username]
+        if (!forceRefresh && cached != null && System.currentTimeMillis() < cached.second - 60_000) return cached.first
+        val response = tokenRequest("grant_type" to "refresh_token", "refresh_token" to refresh)
+        val token = response.string("access_token") ?: throw RedditException(t("Reddit didn't return an access token"))
+        otherTokens[username] = token to System.currentTimeMillis() + (response.long("expires_in") ?: 3600) * 1000
+        return token
     }
 
     private fun storeAccessToken(response: JsonObject): String {
@@ -329,6 +354,14 @@ class RedditClient(
 }
 
 /** An image uploaded to Reddit: its hosted [url], and the [assetId] a gallery post refers to it by. */
+/**
+ * Makes the API calls in a coroutine run as saved account [username] instead of the active one, e.g.
+ * `withContext(AsAccount(name)) { api.inbox(...) }`. The active session is left as it is.
+ */
+class AsAccount(val username: String) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<AsAccount>
+}
+
 data class UploadedMedia(val url: String, val assetId: String?)
 
 /** [inner], telling [onProgress] what share of it has been written (when its length is known). */

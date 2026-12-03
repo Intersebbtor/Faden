@@ -1,5 +1,6 @@
 package io.github.radixtrator.resync
 
+import android.widget.Toast
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -149,11 +150,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val container = (application as FadenApp).container
         if (savedInstanceState == null) {
+            switchToNotifiedAccount(container, intent)
             openRoute = routeFrom(intent)
             openLink = linkFrom(intent)
         }
-        val container = (application as FadenApp).container
         // A launch, not a rotation or other recreation: counts toward the occasional "Support Faden" ask. Not before
         // setup, which has its own screen to get through first.
         val donationDue = savedInstanceState == null && container.isConfigured && container.donation.countLaunch()
@@ -198,8 +200,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        switchToNotifiedAccount((application as FadenApp).container, intent)
         routeFrom(intent)?.let { openRoute = it }
         linkFrom(intent)?.let { openLink = it }
+    }
+
+    /** A message notification opens as the account it was sent to, if that account is still saved. */
+    private fun switchToNotifiedAccount(container: AppContainer, intent: Intent) {
+        val account = Notifications.accountFrom(this, intent) ?: return
+        if (account != container.username.value && account in container.accounts.value) {
+            container.switchAccount(account)
+            Toast.makeText(this, t("Switched to u/{0}", account), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun routeFrom(intent: Intent): NavKey? =
@@ -287,7 +299,7 @@ private fun FadenNavHost(
                 entry<VideoRoute>(metadata = MediaFade) { route -> VideoPlayerScreen(route.url, route.loop, route.postId, container.downloads, onClose = navigator::pop, fallback = route.fallback) }
                 entry<UserRoute> { route -> ProfileScreen(route.name, route.tab, container) }
                 entry<InboxRoute> { route -> InboxScreen(route, container) }
-                entry<SearchRoute> { route -> SearchScreen(route.query, route.subreddit, container, communitiesTab = route.communities) }
+                entry<SearchRoute> { route -> SearchScreen(route.query, route.subreddit, container, communitiesTab = route.communities, restrict = route.restrict) }
                 entry<SubmitRoute> { route -> SubmitScreen(route, container) }
                 entry<ComposeRoute> { route -> ComposeScreen(route, container) }
                 // Sync's settings don't shrink with its base font size.

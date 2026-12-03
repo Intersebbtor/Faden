@@ -309,6 +309,13 @@ enum class MediaPreviewSize(private val en: String) {
     val label: String get() = t(en)
 }
 
+/** What a search from inside a community covers by default: the Explore sheet's search key and highlighted button, and the toolbar's Search action. */
+enum class SearchScope(private val en: String) {
+    ALL("All of Reddit"), COMMUNITY("Current community");
+
+    val label: String get() = t(en)
+}
+
 /** What a swipe stage does. Sync's post and comment swipe lists, merged; [posts]/[comments] say where each applies. */
 enum class SwipeAction(private val en: String, val posts: Boolean, val comments: Boolean) {
     UPVOTE("Upvote", posts = true, comments = true),
@@ -488,6 +495,8 @@ data class Settings(
     val feedSorts: Map<String, Sort> = emptyMap(),
     /** Whether picking a sort asks to keep it for the feed. Turned off after the first answer; Post options turns it back on. */
     val askToKeepSort: Boolean = true,
+    /** Where searching from a community looks first; the other scope stays a button away. */
+    val searchScope: SearchScope = SearchScope.ALL,
 ) {
     fun layoutFor(subreddit: String?): PostLayout = feedLayouts[feedKey(subreddit)] ?: layout
 

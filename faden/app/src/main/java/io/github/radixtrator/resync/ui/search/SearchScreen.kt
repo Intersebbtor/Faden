@@ -109,7 +109,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import io.github.radixtrator.resync.i18n.t
 import io.github.radixtrator.resync.i18n.tn
 
-class SearchPostsViewModel(container: AppContainer, query: String, private val subreddit: String?) :
+class SearchPostsViewModel(container: AppContainer, query: String, private val subreddit: String?, restrict: Boolean = true) :
     ListingViewModel<Post>(container) {
     private val _query = MutableStateFlow(query)
     /** The query the results are for (the toolbar field may hold an edit not yet submitted). */
@@ -120,7 +120,7 @@ class SearchPostsViewModel(container: AppContainer, query: String, private val s
     val mode = _mode.asStateFlow()
     private val _target = MutableStateFlow("")
     val target = _target.asStateFlow()
-    private val _restrict = MutableStateFlow(subreddit != null)
+    private val _restrict = MutableStateFlow(subreddit != null && restrict)
     val restrict = _restrict.asStateFlow()
 
     init {
@@ -194,9 +194,9 @@ class SearchCommunitiesViewModel(container: AppContainer, query: String) : Listi
 }
 
 @Composable
-fun SearchScreen(initialQuery: String, subreddit: String?, container: AppContainer, communitiesTab: Boolean = false) {
+fun SearchScreen(initialQuery: String, subreddit: String?, container: AppContainer, communitiesTab: Boolean = false, restrict: Boolean = true) {
     val nav = LocalNavigator.current
-    val posts = viewModel(key = "posts") { SearchPostsViewModel(container, initialQuery, subreddit) }
+    val posts = viewModel(key = "posts") { SearchPostsViewModel(container, initialQuery, subreddit, restrict) }
     val communities = viewModel(key = "communities") { SearchCommunitiesViewModel(container, initialQuery) }
     val postState by posts.state.collectAsStateWithLifecycle()
     val communityState by communities.state.collectAsStateWithLifecycle()

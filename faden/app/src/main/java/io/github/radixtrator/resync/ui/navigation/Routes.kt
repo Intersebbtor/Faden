@@ -67,9 +67,12 @@ data class VideoRoute(val url: String, val loop: Boolean = false, val postId: St
 @Serializable
 data class UserRoute(val name: String, val tab: UserWhere = UserWhere.OVERVIEW) : NavKey
 
-/** [communities] opens on the Communities tab (Explore's "Search all subs"). */
+/**
+ * [communities] opens on the Communities tab (Explore's "Search all subs"). With [restrict] off, [subreddit] is only offered
+ * (the "Only in r/…" chip) and the search starts across all of Reddit.
+ */
 @Serializable
-data class SearchRoute(val query: String = "", val subreddit: String? = null, val communities: Boolean = false) : NavKey
+data class SearchRoute(val query: String = "", val subreddit: String? = null, val communities: Boolean = false, val restrict: Boolean = true) : NavKey
 
 /** [subreddit]'s posts with [flair]: Reddit filters by flair through a flair_name search in the community. */
 fun flairSearch(subreddit: String, flair: String): SearchRoute =

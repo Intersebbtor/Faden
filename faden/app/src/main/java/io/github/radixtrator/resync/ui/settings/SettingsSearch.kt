@@ -67,6 +67,7 @@ object SettingsIndex {
                 row(SettingsCategory.GENERAL, t("Drawer navigation"), t("A side drawer, opened from your avatar, replaces the bottom bar"), "menu sidebar menü seitenleiste hamburger bottom bar navigation leiste unten"),
                 row(SettingsCategory.GENERAL, t("Confirm exit"), t("Ask before back closes the app"), "quit close beenden schließen exit leave verlassen bestätigen nachfragen"),
                 row(SettingsCategory.GENERAL, t("Slide to go back"), t("Drag a page to the right to close it"), "gesture swipe back geste wischen fingerfegen zurück back zurückwischen"),
+                row(SettingsCategory.GENERAL, t("Default search scope"), keywords = "search subreddit community all reddit suche durchsuchen gemeinschaft alles bereich"),
                 row(SettingsCategory.GENERAL, t("Typeface"), keywords = "font schrift schriftart font family schriftfamilie"),
                 row(SettingsCategory.GENERAL, t("Base font size"), keywords = "text size bigger smaller textgröße größer kleiner font zoom accessibility schrift größe lesbarkeit barrierefrei"),
 

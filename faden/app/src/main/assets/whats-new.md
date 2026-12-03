@@ -10,6 +10,9 @@
 - Offline reading: feeds and threads you've already opened still load without a connection, marked "Offline – showing saved copy"
 - Video posts: pick a video when posting, or share one to Faden, and watch it upload
 - Moderators get a Moderate menu on posts and comments in their communities: lock, sticky, distinguish, mark NSFW or spoiler, ignore reports, and ban or mute
+- Choose whether searching from a community looks in that community or all of Reddit, in Settings › General › Default search scope. The default search button is the filled one
+- Message notifications come for all your accounts, not just the one you're on. Tapping one switches to that account, and Mark read and Reply act as it
+- Swipe up or down on your avatar to switch to the next or previous account
 
 ## 0.16.0
 - When a picture can't be loaded at full size, the image viewer shows the copy from the feed instead of an error

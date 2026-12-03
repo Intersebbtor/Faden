@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import io.github.radixtrator.resync.ui.theme.THEME_SEEDS
 import io.github.radixtrator.resync.ui.theme.ToneScheme
 import io.github.radixtrator.resync.data.ThemePalette
+import io.github.radixtrator.resync.data.SearchScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
@@ -365,6 +366,8 @@ private fun CategoryRows(container: AppContainer, category: SettingsCategory, se
             Toggle(t("Confirm exit"), t("Ask before back closes the app"), settings.confirmExit) { v -> update { it.copy(confirmExit = v) } }
             Section(t("Gestures"))
             Toggle(t("Slide to go back"), t("Drag a page to the right to close it"), settings.swipeBack) { v -> update { it.copy(swipeBack = v) } }
+            Section(t("Search"))
+            Choice(t("Default search scope"), SearchScope.entries, settings.searchScope, SearchScope::label) { v -> update { it.copy(searchScope = v) } }
             Section(t("Fonts"))
             Choice(t("Typeface"), Typeface.entries, settings.typeface, Typeface::label) { v -> update { it.copy(typeface = v) } }
             Choice(t("Base font size"), BaseFontSize.entries, settings.baseFontSize, BaseFontSize::label) { v ->

@@ -92,6 +92,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.radixtrator.resync.AppContainer
 import io.github.radixtrator.resync.BuildConfig
+import io.github.radixtrator.resync.data.SearchScope
 import io.github.radixtrator.resync.data.ThemeMode
 import io.github.radixtrator.resync.data.UserWhere
 import io.github.radixtrator.resync.ui.common.AppIcons
@@ -109,6 +110,15 @@ import io.github.radixtrator.resync.data.NsfwMode
 import io.github.radixtrator.resync.data.DataSaving
 import androidx.compose.ui.graphics.vector.path
 import android.widget.Toast
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import kotlin.math.abs
 import androidx.compose.ui.platform.LocalContext
 import io.github.radixtrator.resync.ui.navigation.InboxRoute
 import io.github.radixtrator.resync.ui.navigation.LocalSettings
@@ -434,7 +444,9 @@ fun quickActions(
     // Built again only when something it shows or does changes, so the shell doesn't see a fresh list on every pass.
     return remember(container, nav, me, dark, settings, context, scope, accounts, subreddit, onRefresh, onAbout, onChangeView, onScrollToTop, language) {
     buildList {
-        add(QuickAction(t("Search"), Symbols.Search, key = "Search") { nav.push(SearchRoute(subreddit = subreddit)) })
+        add(QuickAction(t("Search"), Symbols.Search, key = "Search") {
+            nav.push(SearchRoute(subreddit = subreddit, restrict = settings.searchScope == SearchScope.COMMUNITY))
+        })
         if (me != null) add(QuickAction(t("Profile"), Symbols.Person, key = "Profile") { nav.push(UserRoute(me)) })
         add(QuickAction(t("Hide read"), Symbols.Check, key = "Hide read", active = settings.hideRead) {
             container.settings.update { it.copy(hideRead = !it.hideRead) }
@@ -725,10 +737,63 @@ private fun MoreFab(onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modi
     }
 }
 
+/**
+ * The toolbar avatar: a tap opens the account card (or the drawer); a swipe up on it switches to the next saved account
+ * and a swipe down to the previous one, like Toggle account in both directions.
+ */
 @Composable
 private fun AccountButton(container: AppContainer, onClick: () -> Unit) {
     val avatar by container.avatar.collectAsStateWithLifecycle()
-    IconButton(onClick = onClick) { AccountAvatar(avatar, size = 30) }
+    val me by container.username.collectAsStateWithLifecycle()
+    val accounts by container.accounts.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val next = accountStep(accounts, me, 1)
+    val previous = accountStep(accounts, me, -1)
+    val switchTo by rememberUpdatedState { target: String? ->
+        if (target != null) {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            container.switchAccount(target)
+            Toast.makeText(context, t("Switched to u/{0}", target), Toast.LENGTH_SHORT).show()
+        }
+    }
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .pointerInput(Unit) {
+                val threshold = 20.dp.toPx()
+                var dragged = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { dragged = 0f },
+                    onDragEnd = {
+                        if (abs(dragged) >= threshold) {
+                            switchTo(accountStep(container.accounts.value, container.username.value, if (dragged < 0) 1 else -1))
+                        }
+                    },
+                ) { change, amount ->
+                    change.consume()
+                    dragged += amount
+                }
+            }
+            .semantics {
+                // The swipe for TalkBack, which can't make it.
+                customActions = listOfNotNull(
+                    next?.let { CustomAccessibilityAction(t("Switch to u/{0}", it)) { switchTo(it); true } },
+                    previous?.takeIf { it != next }?.let { CustomAccessibilityAction(t("Switch to u/{0}", it)) { switchTo(it); true } },
+                )
+            },
+    ) { AccountAvatar(avatar, size = 30) }
+}
+
+/**
+ * The saved account [delta] steps away from [me], wrapping around; from logged out, the first (up) or last (down).
+ * Null when there's no other account to go to.
+ */
+private fun accountStep(accounts: List<String>, me: String?, delta: Int): String? = when {
+    accounts.isEmpty() -> null
+    me == null || me !in accounts -> if (delta > 0) accounts.first() else accounts.last()
+    accounts.size == 1 -> null
+    else -> accounts[(accounts.indexOf(me) + delta).mod(accounts.size)]
 }
 
 @Composable

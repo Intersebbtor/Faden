@@ -43,6 +43,7 @@ import io.github.radixtrator.resync.data.NsfwMode
 import io.github.radixtrator.resync.data.Post
 import io.github.radixtrator.resync.data.PostMedia
 import io.github.radixtrator.resync.data.ProfileItem
+import io.github.radixtrator.resync.data.SearchScope
 import io.github.radixtrator.resync.data.SortKind
 import io.github.radixtrator.resync.ui.common.AppIcons
 import io.github.radixtrator.resync.ui.common.Format
@@ -132,7 +133,7 @@ private fun SwipeModeScreenContent(subreddit: String?, container: AppContainer) 
                         }
                     },
                     actions = {
-                        IconButton(onClick = { nav.push(SearchRoute(subreddit = subreddit)) }) { Icon(Symbols.Search, t("Search")) }
+                        IconButton(onClick = { nav.push(SearchRoute(subreddit = subreddit, restrict = settings.searchScope == SearchScope.COMMUNITY)) }) { Icon(Symbols.Search, t("Search")) }
                         IconButton(onClick = { sortOpen = true }) { Icon(AppIcons.Sort, t("Sort")) }
                     },
                 )

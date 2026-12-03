@@ -121,6 +121,7 @@ internal fun germanFeed(): Map<String, String> = mapOf(
     "Toggle account" to "Konto wechseln",
     "Watched" to "Beobachtet",
     "Switched to u/{0}" to "Zu u/{0} gewechselt",
+    "Switch to u/{0}" to "Zu u/{0} wechseln",
     "More actions" to "Weitere Aktionen",
     "Posts" to "Pfosten",
     "More actions options" to "Optionen für weitere Aktionen",
